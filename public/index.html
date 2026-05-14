@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>WhatsApp Bulk Messaging Dashboard</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+</head>
+<body>
+  <div class="app-container">
+    <aside class="sidebar">
+      <div class="logo">
+        <div class="logo-icon">WB</div>
+        <span>WhatsApp Bulk</span>
+      </div>
+      <nav class="sidebar-nav">
+        <a href="#" class="nav-item active" data-section="dashboard">
+          <span class="nav-icon">&#9679;</span> Dashboard
+        </a>
+        <a href="#" class="nav-item" data-section="campaigns">
+          <span class="nav-icon">&#9679;</span> Campaigns
+        </a>
+      </nav>
+      <div class="sidebar-footer">
+        <p class="disclaimer">This tool is for legitimate communication only. Misuse may result in WhatsApp account restriction or ban.</p>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <header class="top-bar">
+        <h1>Messaging Dashboard</h1>
+        <div class="connection-status" id="connectionStatus">
+          <span class="status-dot disconnected" id="statusDot"></span>
+          <span id="statusText">Disconnected</span>
+        </div>
+      </header>
+
+      <div class="dashboard-grid">
+        <!-- WhatsApp Connection Card -->
+        <section class="card card-whatsapp">
+          <div class="card-header">
+            <h2>WhatsApp Connection</h2>
+            <button class="btn btn-sm btn-outline" id="initBtn" onclick="initWhatsApp()">Initialize</button>
+          </div>
+          <div class="card-body">
+            <div class="qr-container" id="qrContainer">
+              <div class="qr-placeholder" id="qrPlaceholder">
+                <span>Click "Initialize" to generate QR code</span>
+              </div>
+              <img id="qrImage" style="display:none;" alt="QR Code" />
+            </div>
+            <div class="connection-info">
+              <div class="info-row">
+                <label>Status</label>
+                <span class="badge badge-disconnected" id="statusBadge">Disconnected</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Upload & Message Card -->
+        <section class="card card-message">
+          <div class="card-header">
+            <h2>Upload & Compose</h2>
+          </div>
+          <div class="card-body">
+            <div class="upload-area">
+              <label class="upload-label">
+                <input type="file" id="fileInput" accept=".xlsx,.xls" onchange="uploadFile(this)" />
+                <div class="upload-box">
+                  <span class="upload-icon">+</span>
+                  <span>Upload Excel file (.xlsx)</span>
+                  <span class="upload-hint">Column "phone" required</span>
+                </div>
+              </label>
+              <div id="fileInfo" class="file-info" style="display:none;">
+                <span id="fileCount"></span>
+                <button class="btn btn-xs btn-outline" onclick="document.getElementById('fileInput').value='';document.getElementById('fileInfo').style.display='none';">Remove</button>
+              </div>
+            </div>
+
+            <div class="message-editor">
+              <label for="messageInput">Message <span class="hint">(Supports {{name}}, {{phone}})</span></label>
+              <textarea id="messageInput" placeholder="Type your message here... Supports multi-line, Arabic, French, English."></textarea>
+              <div class="char-count">
+                <span id="charCount">0</span> characters
+              </div>
+            </div>
+
+            <div class="controls-row">
+              <label class="toggle-label">
+                <input type="checkbox" id="safeModeToggle" checked />
+                <span class="toggle-switch"></span>
+                Safe Mode <span class="hint">(15-45s delays)</span>
+              </label>
+              <div class="action-buttons">
+                <button class="btn btn-primary" id="startBtn" onclick="startCampaign()">&#9654; Start</button>
+                <button class="btn btn-warning" id="pauseBtn" onclick="pauseCampaign()" disabled>&#10074;&#10074; Pause</button>
+                <button class="btn btn-danger" id="stopBtn" onclick="stopCampaign()" disabled>&#9632; Stop</button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Stats Cards -->
+      <div class="stats-row">
+        <div class="stat-card stat-total">
+          <div class="stat-value" id="statTotal">0</div>
+          <div class="stat-label">Total Contacts</div>
+        </div>
+        <div class="stat-card stat-sent">
+          <div class="stat-value" id="statSent">0</div>
+          <div class="stat-label">Sent</div>
+        </div>
+        <div class="stat-card stat-failed">
+          <div class="stat-value" id="statFailed">0</div>
+          <div class="stat-label">Failed</div>
+        </div>
+        <div class="stat-card stat-skipped">
+          <div class="stat-value" id="statSkipped">0</div>
+          <div class="stat-label">Skipped</div>
+        </div>
+        <div class="stat-card stat-remaining">
+          <div class="stat-value" id="statRemaining">0</div>
+          <div class="stat-label">Remaining</div>
+        </div>
+      </div>
+
+      <!-- Progress Bar -->
+      <div class="progress-section">
+        <div class="progress-header">
+          <span>Progress</span>
+          <span id="progressText">0%</span>
+        </div>
+        <div class="progress-bar">
+          <div class="progress-fill" id="progressFill" style="width:0%"></div>
+        </div>
+      </div>
+
+      <!-- Report Download -->
+      <div id="reportSection" class="report-section" style="display:none;">
+        <button class="btn btn-success" onclick="downloadReport()">&#8681; Download Report</button>
+        <span id="reportSummary"></span>
+      </div>
+
+      <!-- Live Logs -->
+      <section class="card card-logs">
+        <div class="card-header">
+          <h2>Live Logs</h2>
+          <div class="log-actions">
+            <button class="btn btn-xs btn-outline" onclick="clearLogs()">Clear</button>
+            <span class="log-count" id="logCount">0</span>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="logs-container" id="logsContainer">
+            <div class="log-empty">No logs yet. Upload contacts and start a campaign.</div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const socket = io();
+    let currentStats = { total: 0, sent: 0, failed: 0, skipped: 0, remaining: 0 };
+    let logCount = 0;
+
+    socket.on('whatsapp:status', (data) => {
+      updateConnectionStatus(data.status);
+      if (data.qr) {
+        showQR(data.qr);
+      }
+    });
+
+    socket.on('whatsapp:qr', (data) => {
+      showQR(data.qr);
+      updateConnectionStatus('qr');
+    });
+
+    socket.on('message:stats', (data) => {
+      currentStats = data;
+      document.getElementById('statTotal').textContent = data.total || 0;
+      document.getElementById('statSent').textContent = data.sent || 0;
+      document.getElementById('statFailed').textContent = data.failed || 0;
+      document.getElementById('statSkipped').textContent = data.skipped || 0;
+      document.getElementById('statRemaining').textContent = data.remaining || 0;
+
+      document.getElementById('startBtn').disabled = data.isRunning;
+      document.getElementById('pauseBtn').disabled = !data.isRunning;
+      document.getElementById('stopBtn').disabled = !data.isRunning;
+
+      if (data.safetyShutdown) {
+        addLog('warn', 'SAFETY SHUTDOWN ACTIVE - High error rate detected');
+      }
+    });
+
+    socket.on('message:progress', (data) => {
+      const pct = data.percent || 0;
+      document.getElementById('progressFill').style.width = pct + '%';
+      document.getElementById('progressText').textContent = pct + '%';
+    });
+
+    socket.on('message:log', (data) => {
+      addLog(data.type, data.message);
+    });
+
+    socket.on('message:complete', (data) => {
+      document.getElementById('startBtn').disabled = false;
+      document.getElementById('pauseBtn').disabled = true;
+      document.getElementById('stopBtn').disabled = true;
+
+      const reportSection = document.getElementById('reportSection');
+      reportSection.style.display = 'flex';
+      document.getElementById('reportSummary').textContent =
+        `Sent: ${data.sent} | Failed: ${data.failed} | Skipped: ${data.skipped} | Total: ${data.total}`;
+    });
+
+    function updateConnectionStatus(status) {
+      const dot = document.getElementById('statusDot');
+      const text = document.getElementById('statusText');
+      const badge = document.getElementById('statusBadge');
+
+      dot.className = 'status-dot ' + status;
+      badge.className = 'badge badge-' + status;
+
+      switch (status) {
+        case 'connected':
+          text.textContent = 'Connected';
+          badge.textContent = 'Connected';
+          break;
+        case 'qr':
+          text.textContent = 'Waiting QR Scan';
+          badge.textContent = 'Scan QR Code';
+          break;
+        case 'disconnected':
+          text.textContent = 'Disconnected';
+          badge.textContent = 'Disconnected';
+          break;
+        default:
+          text.textContent = status;
+          badge.textContent = status;
+      }
+    }
+
+    function showQR(qrDataUrl) {
+      const img = document.getElementById('qrImage');
+      const placeholder = document.getElementById('qrPlaceholder');
+      img.src = qrDataUrl;
+      img.style.display = 'block';
+      placeholder.style.display = 'none';
+    }
+
+    function initWhatsApp() {
+      fetch('/api/whatsapp/init', { method: 'POST' })
+        .then(r => r.json())
+        .then(d => {
+          if (d.success) addLog('info', 'WhatsApp initializing...');
+          else addLog('error', d.error || 'Init failed');
+        })
+        .catch(e => addLog('error', 'Init error: ' + e.message));
+    }
+
+    function uploadFile(input) {
+      const file = input.files[0];
+      if (!file) return;
+
+      const formData = new FormData();
+      formData.append('file', file);
+
+      addLog('info', 'Uploading ' + file.name + '...');
+
+      fetch('/api/upload-excel', { method: 'POST', body: formData })
+        .then(r => r.json())
+        .then(d => {
+          if (d.success) {
+            document.getElementById('fileInfo').style.display = 'flex';
+            document.getElementById('fileCount').textContent = d.contacts + ' contacts loaded';
+            addLog('success', 'Loaded ' + d.contacts + ' contacts from file');
+            if (d.sample && d.sample.length) {
+              d.sample.forEach(s => addLog('info', 'Sample: ' + s.phone));
+            }
+          } else {
+            addLog('error', d.error || 'Upload failed');
+          }
+        })
+        .catch(e => addLog('error', 'Upload error: ' + e.message));
+    }
+
+    function startCampaign() {
+      const message = document.getElementById('messageInput').value;
+      if (!message.trim()) {
+        addLog('error', 'Please write a message first');
+        return;
+      }
+
+      const safeMode = document.getElementById('safeModeToggle').checked;
+
+      document.getElementById('startBtn').disabled = true;
+      document.getElementById('pauseBtn').disabled = false;
+      document.getElementById('stopBtn').disabled = false;
+
+      addLog('info', 'Starting campaign...');
+
+      fetch('/api/send/start', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message, safeMode })
+      })
+        .then(r => r.json())
+        .then(d => {
+          if (!d.success) {
+            addLog('error', d.error || 'Failed to start');
+            document.getElementById('startBtn').disabled = false;
+            document.getElementById('pauseBtn').disabled = true;
+            document.getElementById('stopBtn').disabled = true;
+          }
+        })
+        .catch(e => {
+          addLog('error', 'Start error: ' + e.message);
+          document.getElementById('startBtn').disabled = false;
+          document.getElementById('pauseBtn').disabled = true;
+          document.getElementById('stopBtn').disabled = true;
+        });
+    }
+
+    function pauseCampaign() {
+      fetch('/api/send/pause', { method: 'POST' })
+        .then(r => r.json())
+        .then(d => {
+          if (d.success) {
+            addLog('info', 'Campaign paused');
+            document.getElementById('pauseBtn').textContent = '\u25B6 Resume';
+            document.getElementById('pauseBtn').onclick = resumeCampaign;
+          }
+        });
+    }
+
+    function resumeCampaign() {
+      fetch('/api/send/resume', { method: 'POST' })
+        .then(r => r.json())
+        .then(d => {
+          if (d.success) {
+            addLog('info', 'Campaign resumed');
+            document.getElementById('pauseBtn').textContent = '\u275A\u275A Pause';
+            document.getElementById('pauseBtn').onclick = pauseCampaign;
+          }
+        });
+    }
+
+    function stopCampaign() {
+      fetch('/api/send/stop', { method: 'POST' })
+        .then(r => r.json())
+        .then(d => {
+          if (d.success) {
+            addLog('info', 'Campaign stopped');
+            document.getElementById('startBtn').disabled = false;
+            document.getElementById('pauseBtn').disabled = true;
+            document.getElementById('stopBtn').disabled = true;
+            document.getElementById('pauseBtn').textContent = '\u275A\u275A Pause';
+            document.getElementById('pauseBtn').onclick = pauseCampaign;
+          }
+        });
+    }
+
+    function downloadReport() {
+      window.open('/api/report/download', '_blank');
+    }
+
+    function addLog(type, message) {
+      const container = document.getElementById('logsContainer');
+      const empty = container.querySelector('.log-empty');
+      if (empty) empty.remove();
+
+      const entry = document.createElement('div');
+      entry.className = 'log-entry log-' + type;
+
+      const time = new Date().toLocaleTimeString();
+      entry.innerHTML = '<span class="log-time">[' + time + ']</span> <span class="log-msg">' + escapeHtml(message) + '</span>';
+
+      container.appendChild(entry);
+      container.scrollTop = container.scrollHeight;
+
+      logCount++;
+      document.getElementById('logCount').textContent = logCount;
+    }
+
+    function clearLogs() {
+      document.getElementById('logsContainer').innerHTML = '<div class="log-empty">Logs cleared.</div>';
+      logCount = 0;
+      document.getElementById('logCount').textContent = '0';
+    }
+
+    function escapeHtml(text) {
+      const d = document.createElement('div');
+      d.textContent = text;
+      return d.innerHTML;
+    }
+
+    document.getElementById('messageInput').addEventListener('input', function() {
+      document.getElementById('charCount').textContent = this.value.length;
+    });
+  </script>
+</body>
+</html>

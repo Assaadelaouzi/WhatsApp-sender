@@ -1,0 +1,64 @@
+const express = require('express');
+const multer = require('multer');
+const path = require('path');
+const fs = require('fs');
+const router = express.Router();
+
+const WhatsAppController = require('../controllers/whatsappController');
+const MessageController = require('../controllers/messageController');
+
+const storage = multer.diskStorage({
+  destination: (req, file, cb) => {
+    const uploadDir = path.join(__dirname, '..', 'uploads');
+    if (!fs.existsSync(uploadDir)) {
+      fs.mkdirSync(uploadDir, { recursive: true });
+    }
+    cb(null, uploadDir);
+  },
+  filename: (req, file, cb) => {
+    cb(null, `contacts_${Date.now()}${path.extname(file.originalname)}`);
+  }
+});
+
+const fileFilter = (req, file, cb) => {
+  const allowed = ['.xlsx', '.xls', '.csv'];
+  const ext = path.extname(file.originalname).toLowerCase();
+  if (allowed.includes(ext)) {
+    cb(null, true);
+  } else {
+    cb(new Error('Only .xlsx, .xls, and .csv files are allowed'), false);
+  }
+};
+
+const upload = multer({
+  storage,
+  fileFilter,
+  limits: { fileSize: 5 * 1024 * 1024 }
+});
+
+router.get('/whatsapp/status', WhatsAppController.getStatus);
+router.post('/whatsapp/init', WhatsAppController.initialize);
+router.post('/whatsapp/disconnect', WhatsAppController.disconnect);
+
+router.post('/upload-excel', upload.single('file'), MessageController.uploadExcel);
+router.post('/send/start', MessageController.startSending);
+router.post('/send/stop', MessageController.stopSending);
+router.post('/send/pause', MessageController.pauseSending);
+router.post('/send/resume', MessageController.resumeSending);
+router.get('/status', MessageController.getStatus);
+router.get('/report/download', MessageController.downloadReport);
+
+router.use((err, req, res, next) => {
+  if (err instanceof multer.MulterError) {
+    if (err.code === 'LIMIT_FILE_SIZE') {
+      return res.status(400).json({ success: false, error: 'File too large. Max 5MB.' });
+    }
+    return res.status(400).json({ success: false, error: err.message });
+  }
+  if (err) {
+    return res.status(400).json({ success: false, error: err.message });
+  }
+  next();
+});
+
+module.exports = router;
