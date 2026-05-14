@@ -1,31 +1,25 @@
 const CampaignManager = require('./campaignManager');
-const logger = require('./logger');
 
 class MessageService {
+  constructor() {
+    this._contacts = null;
+  }
+
   loadContacts(contacts) {
     this._contacts = contacts;
-    return contacts;
   }
 
-  async startCampaign(contacts, message, safeMode = true) {
-    CampaignManager.createCampaign(contacts, message, { safeMode });
-    await CampaignManager.start();
+  getContacts() {
+    return this._contacts;
   }
 
-  pause() {
-    CampaignManager.pause();
+  async startCampaign(userId, contacts, message, safeMode = true) {
+    CampaignManager.createCampaign(userId, contacts, message, { safeMode });
+    await CampaignManager.start(userId);
   }
 
-  resume() {
-    CampaignManager.resume();
-  }
-
-  stop() {
-    CampaignManager.stop();
-  }
-
-  getStatus() {
-    const s = CampaignManager.getStatus();
+  getStatus(userId) {
+    const s = CampaignManager.getStatus(userId);
     return {
       hasCampaign: s.hasCampaign,
       campaignId: s.campaignId,
@@ -41,20 +35,20 @@ class MessageService {
     };
   }
 
-  getCampaignStatus() {
-    return CampaignManager.getStatus();
+  getCampaignStatus(userId) {
+    return CampaignManager.getStatus(userId);
   }
 
-  getReportPath() {
-    return CampaignManager.getReportPath();
+  getReportPath(userId) {
+    return CampaignManager.getReportPath(userId);
   }
 
-  getHistory() {
-    return CampaignManager.getHistory();
+  getHistory(userId) {
+    return CampaignManager.getHistory(userId);
   }
 
-  reset() {
-    CampaignManager.reset();
+  reset(userId) {
+    CampaignManager.reset(userId);
   }
 }
 

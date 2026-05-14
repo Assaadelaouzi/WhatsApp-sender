@@ -1,0 +1,160 @@
+[
+  {
+    "id": "d2af7b95-a8da-4d48-9382-7281909990ad",
+    "type": "daily",
+    "title": "Daily Report - 14/05/2026",
+    "generatedAt": "2026-05-14T15:30:42.562Z",
+    "data": {
+      "users": {
+        "total": 3,
+        "active": 2,
+        "newToday": 3
+      },
+      "campaigns": {
+        "total": 1,
+        "today": 1,
+        "active": 0,
+        "completed": 1
+      },
+      "messages": {
+        "sent": 2,
+        "failed": 0,
+        "skipped": 0,
+        "total": 2
+      },
+      "logins": {
+        "today": 0,
+        "unique": 0
+      },
+      "logs": {
+        "today": 9,
+        "errors": 0
+      }
+    }
+  },
+  {
+    "id": "301a4cd9-4b13-405e-aa3f-807206dac9df",
+    "type": "system",
+    "title": "System Health Report",
+    "generatedAt": "2026-05-14T15:30:42.713Z",
+    "data": {
+      "users": {
+        "total": 3,
+        "admins": 1,
+        "regular": 2
+      },
+      "campaigns": {
+        "total": 1,
+        "completed": 1,
+        "running": 0
+      },
+      "messages": {
+        "sent": 2,
+        "failed": 0,
+        "successRate": "100%"
+      },
+      "uploads": {
+        "total": 0,
+        "totalContacts": 0
+      },
+      "logs": {
+        "total": 10,
+        "errors": 0,
+        "last24h": 10
+      }
+    }
+  },
+  {
+    "id": "9dceeaa6-286b-404b-9840-3060ae1282f9",
+    "type": "user_report",
+    "title": "User Report - elaouziassaad2@gmail.com",
+    "generatedAt": "2026-05-14T15:31:02.684Z",
+    "data": {
+      "user": {
+        "id": "5e3f1670-dc32-44f5-80ea-c0d07b63c40d",
+        "name": "Assaad Elaouzi",
+        "email": "elaouziassaad2@gmail.com",
+        "role": "user",
+        "createdAt": "2026-05-14T14:39:19.932Z",
+        "lastLogin": null
+      },
+      "campaigns": {
+        "total": 0,
+        "completed": 0,
+        "stats": {
+          "sent": 0,
+          "failed": 0,
+          "skipped": 0
+        }
+      },
+      "activity": {
+        "totalLogs": 0,
+        "logins": 0,
+        "lastAction": null
+      }
+    }
+  },
+  {
+    "id": "04443cdf-fe8a-4ac6-ac27-120add980f76",
+    "type": "daily",
+    "title": "Daily Report - 14/05/2026",
+    "generatedAt": "2026-05-14T15:37:21.533Z",
+    "data": {
+      "users": {
+        "total": 3,
+        "active": 2,
+        "newToday": 3
+      },
+      "campaigns": {
+        "total": 1,
+        "today": 1,
+        "active": 0,
+        "completed": 1
+      },
+      "messages": {
+        "sent": 2,
+        "failed": 0,
+        "skipped": 0,
+        "total": 2
+      },
+      "logins": {
+        "today": 0,
+        "unique": 0
+      },
+      "logs": {
+        "today": 20,
+        "errors": 0
+      }
+    }
+  },
+  {
+    "id": "0256a795-f69d-4e16-b4a9-c45526d84876",
+    "type": "user_report",
+    "title": "User Report - elaouziassaad2@gmail.com",
+    "generatedAt": "2026-05-14T16:18:21.536Z",
+    "data": {
+      "user": {
+        "id": "5e3f1670-dc32-44f5-80ea-c0d07b63c40d",
+        "name": "Assaad Elaouzi",
+        "email": "elaouziassaad2@gmail.com",
+        "role": "user",
+        "createdAt": "2026-05-14T14:39:19.932Z",
+        "lastLogin": null
+      },
+      "campaigns": {
+        "total": 0,
+        "completed": 0,
+        "stats": {
+          "sent": 0,
+          "failed": 0,
+          "skipped": 0
+        }
+      },
+      "activity": {
+        "totalLogs": 0,
+        "logins": 0,
+        "lastAction": null
+      }
+    }
+  }
+]

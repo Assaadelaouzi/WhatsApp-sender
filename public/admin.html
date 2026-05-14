@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Dashboard - WhatsApp Bulk Sender</title>
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    .admin-body { background: var(--bg); }
+    .admin-nav { background: #1a1a2e; color: white; padding: 12px 24px; display: flex; align-items: center; justify-content: space-between; }
+    .admin-nav h1 { font-size: 18px; font-weight: 700; }
+    .admin-nav .nav-links { display: flex; gap: 16px; }
+    .admin-nav .nav-links a { color: rgba(255,255,255,0.7); text-decoration: none; font-size: 13px; padding: 6px 12px; border-radius: 6px; cursor: pointer; }
+    .admin-nav .nav-links a:hover, .admin-nav .nav-links a.active { background: rgba(255,255,255,0.1); color: white; }
+    .admin-content { padding: 24px 32px; max-width: 1400px; margin: 0 auto; }
+    .admin-section { display: none; }
+    .admin-section.active { display: block; }
+    .admin-section h2 { font-size: 20px; font-weight: 700; margin-bottom: 16px; }
+    .admin-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 24px; }
+    .admin-stat { background: var(--card-bg); border-radius: var(--radius); padding: 20px; box-shadow: var(--shadow); text-align: center; }
+    .admin-stat .value { font-size: 28px; font-weight: 700; color: var(--primary-dark); }
+    .admin-stat .label { font-size: 12px; text-transform: uppercase; color: var(--text-secondary); font-weight: 600; letter-spacing: 0.5px; margin-top: 4px; }
+    .admin-table-wrap { overflow-x: auto; background: var(--card-bg); border-radius: var(--radius); box-shadow: var(--shadow); padding: 0; }
+    .admin-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .admin-table th { text-align: left; padding: 12px 14px; border-bottom: 2px solid var(--border); font-weight: 600; color: var(--text-secondary); text-transform: uppercase; font-size: 11px; letter-spacing: 0.5px; background: #f8fafc; }
+    .admin-table td { padding: 10px 14px; border-bottom: 1px solid var(--border); }
+    .admin-table tr:hover td { background: #f8fafc; }
+    .admin-toolbar { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
+    .admin-toolbar input, .admin-toolbar select { padding: 8px 12px; border: 1px solid var(--border); border-radius: 6px; font-size: 13px; font-family: inherit; }
+    .admin-toolbar input:focus, .admin-toolbar select:focus { outline: none; border-color: var(--primary-dark); }
+    .modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; z-index: 1000; }
+    .modal { background: white; border-radius: var(--radius); padding: 24px; width: 90%; max-width: 500px; max-height: 90vh; overflow-y: auto; box-shadow: 0 20px 60px rgba(0,0,0,0.2); }
+    .modal h3 { font-size: 18px; margin-bottom: 16px; }
+    .modal .form-group { margin-bottom: 16px; }
+    .modal .form-group label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+    .modal .form-group input, .modal .form-group select { width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 6px; font-size: 13px; font-family: inherit; }
+    .modal .modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 20px; }
+    .toast { position: fixed; bottom: 24px; right: 24px; padding: 12px 20px; border-radius: 8px; color: white; font-size: 13px; font-weight: 500; z-index: 2000; animation: slideIn 0.3s ease; }
+    .toast-success { background: var(--success); }
+    .toast-error { background: var(--danger); }
+    @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+    .session-row { display: flex; align-items: center; gap: 8px; }
+    .session-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+    .session-dot.connected { background: var(--success); }
+    .session-dot.disconnected { background: var(--danger); }
+    .session-dot.qr { background: var(--warning); }
+    .inline-form { display: inline; }
+    .mono { font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace; font-size: 11px; }
+  </style>
+</head>
+<body class="admin-body">
+  <nav class="admin-nav">
+    <h1>Admin Panel</h1>
+    <div class="nav-links">
+      <a class="active" onclick="switchSection('dashboard')">Dashboard</a>
+      <a onclick="switchSection('users')">Users</a>
+      <a onclick="switchSection('campaigns')">Campaigns</a>
+      <a onclick="switchSection('logs')">Audit Logs</a>
+      <a onclick="switchSection('uploads')">Uploads</a>
+      <a onclick="switchSection('reports')">Reports</a>
+      <a onclick="switchSection('sessions')">WhatsApp</a>
+      <a href="/dashboard" style="color:var(--primary)">User Dashboard</a>
+      <a href="#" onclick="handleLogout()" style="color:#ef5350">Logout</a>
+    </div>
+  </nav>
+
+  <div class="admin-content">
+    <!-- Dashboard stats -->
+    <div id="section-dashboard" class="admin-section active">
+      <h2>System Overview</h2>
+      <div class="admin-grid" id="statsGrid"></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+        <div class="admin-table-wrap"><h3 style="padding:16px 14px 0;font-size:14px">Server Info</h3><pre id="serverInfo" style="padding:14px;font-size:12px;font-family:monospace;color:var(--text-secondary);white-space:pre-wrap"></pre></div>
+        <div class="admin-table-wrap"><h3 style="padding:16px 14px 0;font-size:14px">WhatsApp Sessions</h3><pre id="waSessions" style="padding:14px;font-size:12px;font-family:monospace;color:var(--text-secondary);white-space:pre-wrap"></pre></div>
+      </div>
+    </div>
+
+    <!-- Users -->
+    <div id="section-users" class="admin-section">
+      <h2>Users</h2>
+      <div class="admin-toolbar">
+        <input type="text" id="userSearch" placeholder="Search by name or email..." oninput="loadUsers()" />
+        <button class="btn btn-primary btn-sm" onclick="showCreateUser()">+ Create User</button>
+      </div>
+      <div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th>WhatsApp</th><th>Created</th><th>Last Login</th><th>Actions</th></tr></thead><tbody id="usersBody"></tbody></table></div>
+    </div>
+
+    <!-- Campaigns -->
+    <div id="section-campaigns" class="admin-section">
+      <h2>Campaigns</h2>
+      <div class="admin-toolbar">
+        <select id="campaignFilter" onchange="loadCampaigns()"><option value="">All statuses</option><option value="running">Running</option><option value="paused">Paused</option><option value="completed">Completed</option><option value="stopped">Stopped</option></select>
+        <input type="text" id="campaignSearch" placeholder="Search by message or user..." oninput="loadCampaigns()" />
+      </div>
+      <div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>ID</th><th>User</th><th>Message</th><th>Status</th><th>Sent</th><th>Failed</th><th>Skipped</th><th>Total</th><th>Created</th></tr></thead><tbody id="campaignsBody"></tbody></table></div>
+    </div>
+
+    <!-- Audit Logs -->
+    <div id="section-logs" class="admin-section">
+      <h2>Audit Logs</h2>
+      <div class="admin-toolbar">
+        <select id="logTypeFilter" onchange="loadLogs()"><option value="">All types</option><option value="login">Login</option><option value="admin_action">Admin Actions</option><option value="campaign">Campaign</option></select>
+        <button class="btn btn-danger btn-sm" onclick="clearLogs()">Clear All Logs</button>
+      </div>
+      <div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Time</th><th>Type</th><th>User</th><th>Action</th></tr></thead><tbody id="logsBody"></tbody></table></div>
+    </div>
+
+    <!-- Uploads -->
+    <div id="section-uploads" class="admin-section">
+      <h2>Uploaded Files</h2>
+      <div class="admin-toolbar">
+        <input type="text" id="uploadSearch" placeholder="Filter by userId..." oninput="loadUploads()" />
+      </div>
+      <div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>File</th><th>User</th><th>Contacts</th><th>Uploaded</th><th>Actions</th></tr></thead><tbody id="uploadsBody"></tbody></table></div>
+    </div>
+
+    <!-- Reports -->
+    <div id="section-reports" class="admin-section">
+      <h2>Reports</h2>
+      <div class="admin-toolbar">
+        <button class="btn btn-sm btn-primary" onclick="generateReport('daily')">Generate Daily Report</button>
+        <button class="btn btn-sm btn-outline" onclick="generateReport('system')">Generate System Report</button>
+        <select id="reportUserSelect" style="min-width:200px"><option value="">-- Generate User Report --</option></select>
+        <button class="btn btn-sm btn-outline" onclick="generateUserReport()">Generate</button>
+      </div>
+      <div class="admin-table-wrap" style="margin-top:16px"><table class="admin-table"><thead><tr><th>Type</th><th>Title</th><th>User</th><th>Generated</th><th>Actions</th></tr></thead><tbody id="reportsBody"></tbody></table></div>
+    </div>
+
+    <!-- WhatsApp Sessions -->
+    <div id="section-sessions" class="admin-section">
+      <h2>WhatsApp Sessions</h2>
+      <div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>User</th><th>Email</th><th>Status</th><th>Connected</th><th>Actions</th></tr></thead><tbody id="sessionsBody"></tbody></table></div>
+    </div>
+  </div>
+
+  <!-- Create User Modal -->
+  <div id="createUserModal" class="modal-overlay" style="display:none" onclick="if(event.target===this)closeModal('createUserModal')">
+    <div class="modal">
+      <h3>Create User</h3>
+      <div class="form-group"><label>Name</label><input type="text" id="newUserName" /></div>
+      <div class="form-group"><label>Email</label><input type="email" id="newUserEmail" /></div>
+      <div class="form-group"><label>Password</label><input type="text" id="newUserPassword" value="User1234!" /></div>
+      <div class="form-group"><label>Role</label><select id="newUserRole"><option value="user">User</option><option value="super_admin">Super Admin</option></select></div>
+      <div class="modal-actions">
+        <button class="btn btn-sm btn-outline" onclick="closeModal('createUserModal')">Cancel</button>
+        <button class="btn btn-sm btn-primary" onclick="createUser()">Create</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Reset Password Modal -->
+  <div id="resetPwModal" class="modal-overlay" style="display:none" onclick="if(event.target===this)closeModal('resetPwModal')">
+    <div class="modal">
+      <h3>Reset Password</h3>
+      <p style="font-size:13px;color:var(--text-secondary);margin-bottom:12px">User: <span id="resetPwUserEmail"></span></p>
+      <div class="form-group"><label>New Password</label><input type="text" id="resetPwValue" value="User1234!" /></div>
+      <div class="modal-actions">
+        <button class="btn btn-sm btn-outline" onclick="closeModal('resetPwModal')">Cancel</button>
+        <button class="btn btn-sm btn-primary" onclick="confirmResetPw()">Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Edit User Modal -->
+  <div id="editUserModal" class="modal-overlay" style="display:none" onclick="if(event.target===this)closeModal('editUserModal')">
+    <div class="modal">
+      <h3>Edit User</h3>
+      <div class="form-group"><label>Name</label><input type="text" id="editUserName" /></div>
+      <div class="form-group"><label>Email</label><input type="email" id="editUserEmail" /></div>
+      <div class="form-group"><label>Role</label><select id="editUserRole"><option value="user">User</option><option value="super_admin">Super Admin</option></select></div>
+      <div class="modal-actions">
+        <button class="btn btn-sm btn-outline" onclick="closeModal('editUserModal')">Cancel</button>
+        <button class="btn btn-sm btn-primary" onclick="confirmEditUser()">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- User Detail Modal -->
+  <div id="userDetailModal" class="modal-overlay" style="display:none" onclick="if(event.target===this)closeModal('userDetailModal')">
+    <div class="modal" style="max-width:700px">
+      <h3>User Details</h3>
+      <div id="userDetailContent"></div>
+      <div class="modal-actions"><button class="btn btn-sm btn-outline" onclick="closeModal('userDetailModal')">Close</button></div>
+    </div>
+  </div>
+
+  <!-- Upload Contacts Modal -->
+  <div id="uploadContactsModal" class="modal-overlay" style="display:none" onclick="if(event.target===this)closeModal('uploadContactsModal')">
+    <div class="modal" style="max-width:800px">
+      <h3>Upload Contacts</h3>
+      <div class="admin-toolbar"><input type="text" id="contactSearch" placeholder="Search contacts..." oninput="filterContacts()" /></div>
+      <div id="contactsContent" style="max-height:400px;overflow-y:auto"></div>
+      <div class="modal-actions"><button class="btn btn-sm btn-outline" onclick="closeModal('uploadContactsModal')">Close</button></div>
+    </div>
+  </div>
+
+  <!-- Report Detail Modal -->
+  <div id="reportDetailModal" class="modal-overlay" style="display:none" onclick="if(event.target===this)closeModal('reportDetailModal')">
+    <div class="modal" style="max-width:700px">
+      <h3>Report Details</h3>
+      <div id="reportDetailContent"></div>
+      <div class="modal-actions"><button class="btn btn-sm btn-outline" onclick="closeModal('reportDetailModal')">Close</button></div>
+    </div>
+  </div>
+
+  <script src="js/auth.js"></script>
+  <script>
+    const API = '/admin/api';
+    let resetPwUserId = null;
+
+    function toast(msg, type='success') { const t = document.createElement('div'); t.className='toast toast-'+type; t.textContent=msg; document.body.appendChild(t); setTimeout(()=>t.remove(),3000); }
+
+    async function apiFetch(url, opts={}) {
+      try {
+        const d = await Auth.request(url, { credentials: 'include', ...opts });
+        if (!d.success) { toast(d.message || d.error || 'Request failed', 'error'); return null; }
+        return d;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function switchSection(name) {
+      document.querySelectorAll('.admin-section').forEach(s => s.classList.remove('active'));
+      document.querySelectorAll('.nav-links a').forEach(a => a.classList.remove('active'));
+      document.getElementById('section-'+name).classList.add('active');
+      const link = Array.from(document.querySelectorAll('.nav-links a')).find(a => a.textContent.trim().toLowerCase() === name.toLowerCase() || (name==='dashboard' && a.textContent.trim()==='Dashboard'));
+      if (link) link.classList.add('active');
+      if (name === 'dashboard') loadStats();
+      else if (name === 'users') loadUsers();
+      else if (name === 'campaigns') loadCampaigns();
+      else if (name === 'logs') loadLogs();
+      else if (name === 'uploads') loadUploads();
+      else if (name === 'reports') { loadReports(); loadReportUsers(); }
+      else if (name === 'sessions') loadSessions();
+    }
+
+    // ─── Stats ──────────────────────────────────────────────
+    async function loadStats() {
+      const d = await apiFetch(API+'/stats');
+      if (!d) return;
+      const s = d.stats;
+      const grid = document.getElementById('statsGrid');
+      grid.innerHTML = `
+        <div class="admin-stat"><div class="value">${s.users.total}</div><div class="label">Total Users</div></div>
+        <div class="admin-stat"><div class="value">${s.users.active}</div><div class="label">Active Users</div></div>
+        <div class="admin-stat"><div class="value">${s.users.suspended}</div><div class="label">Suspended</div></div>
+        <div class="admin-stat"><div class="value">${s.campaigns.total}</div><div class="label">Total Campaigns</div></div>
+        <div class="admin-stat"><div class="value">${s.campaigns.running}</div><div class="label">Running</div></div>
+        <div class="admin-stat"><div class="value">${s.campaigns.completed}</div><div class="label">Completed</div></div>
+        <div class="admin-stat"><div class="value">${s.messages.sent}</div><div class="label">Messages Sent</div></div>
+        <div class="admin-stat"><div class="value">${s.messages.failed}</div><div class="label">Failed</div></div>
+        <div class="admin-stat"><div class="value">${s.whatsapp.activeSessions}</div><div class="label">WhatsApp Connected</div></div>
+        <div class="admin-stat"><div class="value">${s.uploads.total}</div><div class="label">Uploads</div></div>
+        <div class="admin-stat"><div class="value">${s.uploads.contacts}</div><div class="label">Contacts Loaded</div></div>
+        <div class="admin-stat"><div class="value">${s.logs?.total || 0}</div><div class="label">Audit Entries (24h)</div></div>
+      `;
+      document.getElementById('serverInfo').textContent = JSON.stringify(s.server, null, 2);
+      document.getElementById('waSessions').textContent = JSON.stringify(s.whatsapp.statuses, null, 2);
+    }
+
+    // ─── Users ──────────────────────────────────────────────
+    async function loadUsers() {
+      const q = document.getElementById('userSearch').value;
+      const d = await apiFetch(API+'/users'+(q?'?search='+encodeURIComponent(q):''));
+      if (!d) return;
+      const tbody = document.getElementById('usersBody');
+      tbody.innerHTML = d.users.map(u => `
+        <tr>
+          <td><strong>${esc(u.name)}</strong></td>
+          <td>${esc(u.email)}</td>
+          <td><span class="badge badge-${u.role==='super_admin'?'connected':'qr'}">${esc(u.role)}</span></td>
+          <td>${u.suspended ? '<span class="badge badge-disconnected">Suspended</span>' : '<span class="badge badge-connected">Active</span>'}</td>
+          <td><span class="session-dot ${u.whatsappStatus==='connected'?'connected':u.whatsappStatus==='qr'?'qr':'disconnected'}"></span> ${esc(u.whatsappStatus||'unknown')}</td>
+          <td class="mono">${u.createdAt ? new Date(u.createdAt).toLocaleString() : '-'}</td>
+          <td class="mono">${u.lastLogin ? new Date(u.lastLogin).toLocaleString() : 'Never'}</td>
+          <td>
+            <button class="btn btn-xs btn-outline" onclick="showEditUser('${jesc(u.id)}','${jesc(u.name)}','${jesc(u.email)}','${jesc(u.role)}')">Edit</button>
+            <button class="btn btn-xs btn-outline" onclick="viewUserDetail('${jesc(u.id)}')">View</button>
+            <button class="btn btn-xs btn-outline" onclick="showResetPw('${jesc(u.id)}','${jesc(u.email)}')">Reset PW</button>
+            ${u.role !== 'super_admin' ? `
+              <button class="btn btn-xs ${u.suspended?'btn-success':'btn-warning'}" onclick="toggleSuspend('${jesc(u.id)}')">${u.suspended?'Unsuspend':'Suspend'}</button>
+              <button class="btn btn-xs btn-danger" onclick="deleteUser('${jesc(u.id)}','${jesc(u.email)}')">Delete</button>
+            ` : ''}
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function showCreateUser() { document.getElementById('createUserModal').style.display = 'flex'; }
+    function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+
+    async function createUser() {
+      const name = document.getElementById('newUserName').value;
+      const email = document.getElementById('newUserEmail').value;
+      const password = document.getElementById('newUserPassword').value;
+      const role = document.getElementById('newUserRole').value;
+      if (!name || !email) { toast('Name and email required', 'error'); return; }
+      const d = await apiFetch(API+'/users', { method: 'POST', body: { name, email, password, role } });
+      if (d) { toast('User created'); closeModal('createUserModal'); loadUsers(); }
+    }
+
+    function showResetPw(id, email) { resetPwUserId = id; document.getElementById('resetPwUserEmail').textContent = email; document.getElementById('resetPwModal').style.display = 'flex'; }
+    async function confirmResetPw() {
+      const pw = document.getElementById('resetPwValue').value;
+      if (!pw || pw.length < 6) { toast('Password must be 6+ chars', 'error'); return; }
+      const d = await apiFetch(API+'/users/'+resetPwUserId+'/reset-password', { method: 'POST', body: { newPassword: pw } });
+      if (d) { toast('Password reset'); closeModal('resetPwModal'); }
+    }
+
+    async function toggleSuspend(id) {
+      const d = await apiFetch(API+'/users/'+id+'/suspend', { method: 'PATCH' });
+      if (d) { toast(d.suspended ? 'User suspended' : 'User unsuspended'); loadUsers(); }
+    }
+
+    async function deleteUser(id, email) {
+      if (!confirm('Delete user '+email+'? This cannot be undone.')) return;
+      const d = await apiFetch(API+'/users/'+id, { method: 'DELETE' });
+      if (d) { toast('User deleted'); loadUsers(); }
+    }
+
+    // ─── Campaigns ──────────────────────────────────────────
+    async function loadCampaigns() {
+      const status = document.getElementById('campaignFilter').value;
+      const search = document.getElementById('campaignSearch').value;
+      let url = API+'/campaigns?';
+      if (status) url += 'status='+encodeURIComponent(status)+'&';
+      if (search) url += 'search='+encodeURIComponent(search);
+      const d = await apiFetch(url);
+      if (!d) return;
+      const tbody = document.getElementById('campaignsBody');
+      tbody.innerHTML = d.campaigns.map(c => `
+        <tr>
+          <td class="mono">${esc(c.campaignId||c.id||'').substring(0,12)}...</td>
+          <td>${esc(c.userEmail||c.userName||c.userId||'')}</td>
+          <td style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(c.message||'').substring(0,60)}</td>
+          <td><span class="badge badge-${c.status==='running'?'connected':c.status==='paused'?'qr':'disconnected'}">${esc(c.status)}</span></td>
+          <td>${c.stats?.sent||0}</td>
+          <td>${c.stats?.failed||0}</td>
+          <td>${c.stats?.skipped||0}</td>
+          <td>${c.stats?.total||0}</td>
+          <td class="mono">${new Date(c.createdAt).toLocaleString()}</td>
+        </tr>
+      `).join('');
+    }
+
+    // ─── Logs ───────────────────────────────────────────────
+    async function loadLogs() {
+      const type = document.getElementById('logTypeFilter').value;
+      const d = await apiFetch(API+'/logs'+(type?'?type='+encodeURIComponent(type):''));
+      if (!d) return;
+      const tbody = document.getElementById('logsBody');
+      tbody.innerHTML = d.logs.map(l => `
+        <tr>
+          <td class="mono">${new Date(l.timestamp).toLocaleString()}</td>
+          <td><span class="badge badge-${l.type==='admin_action'?'connected':'qr'}">${esc(l.type)}</span></td>
+          <td>${esc(l.userEmail||l.userId||'system')}</td>
+          <td>${esc(l.action)} ${l.details?.ip ? '('+l.details.ip+')' : ''}</td>
+        </tr>
+      `).join('');
+    }
+
+    async function clearLogs() {
+      if (!confirm('Clear all audit logs?')) return;
+      const d = await apiFetch(API+'/logs', { method: 'DELETE' });
+      if (d) { toast('Logs cleared'); loadLogs(); }
+    }
+
+    // ─── Uploads ────────────────────────────────────────────
+    async function loadUploads() {
+      const q = document.getElementById('uploadSearch').value;
+      const d = await apiFetch(API+'/uploads'+(q?'?userId='+encodeURIComponent(q):''));
+      if (!d) return;
+      const tbody = document.getElementById('uploadsBody');
+      tbody.innerHTML = d.uploads.map(u => `
+        <tr>
+          <td>${esc(u.fileName||'Unknown')}</td>
+          <td>${esc(u.userName||u.userId||'')} <span class="mono" style="color:var(--text-secondary)">(${esc(u.userEmail||'')})</span></td>
+          <td>${u.contactCount||0}</td>
+          <td class="mono">${new Date(u.uploadedAt).toLocaleString()}</td>
+          <td>
+            ${u.filePath ? '<button class="btn btn-xs btn-outline" onclick="downloadUpload(\''+u.id+'\')">Download</button>' : ''}
+            <button class="btn btn-xs btn-outline" onclick="viewUploadContacts('${u.id}')">Contacts</button>
+            <button class="btn btn-xs btn-danger" onclick="deleteUpload('${u.id}')">Delete</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    async function deleteUpload(id) {
+      if (!confirm('Delete this upload?')) return;
+      const d = await apiFetch(API+'/uploads/'+id, { method: 'DELETE' });
+      if (d) { toast('Upload deleted'); loadUploads(); }
+    }
+
+    // ─── Reports ────────────────────────────────────────────
+    async function loadReports() {
+      const d = await apiFetch(API+'/reports');
+      if (!d) return;
+      const tbody = document.getElementById('reportsBody');
+      tbody.innerHTML = d.reports.map(r => `
+        <tr>
+          <td><span class="badge badge-connected">${esc(r.type)}</span></td>
+          <td>${esc(r.title||'')}</td>
+          <td>${esc(r.data?.user?.email || r.data?.user?.name || (r.type==='user_report'?'User':'All')||'')}</td>
+          <td class="mono">${new Date(r.generatedAt).toLocaleString()}</td>
+          <td>
+            <button class="btn btn-xs btn-outline" onclick="viewReportDetail('${r.id}')">View</button>
+            <button class="btn btn-xs btn-outline" onclick="sendReportEmail('${r.id}')">Email</button>
+            <button class="btn btn-xs btn-danger" onclick="deleteReport('${r.id}')">Delete</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    async function generateReport(type) {
+      const d = await apiFetch(API+'/reports/generate', { method: 'POST', body: { type } });
+      if (d) { toast('Report generated'); loadReports(); }
+    }
+
+    async function sendReportEmail(reportId) {
+      const d = await apiFetch(API+'/reports/send-email', { method: 'POST', body: { reportId } });
+      if (d) toast(d.message || (d.success ? 'Email sent' : 'Send failed'), d.success ? 'success' : 'error');
+    }
+
+    async function deleteReport(id) {
+      if (!confirm('Delete this report?')) return;
+      const d = await apiFetch(API+'/reports/'+id, { method: 'DELETE' });
+      if (d) { toast('Report deleted'); loadReports(); }
+    }
+
+    // ─── WhatsApp Sessions ──────────────────────────────────
+    async function loadSessions() {
+      const d = await apiFetch(API+'/whatsapp-sessions');
+      if (!d) return;
+      const tbody = document.getElementById('sessionsBody');
+      tbody.innerHTML = d.sessions.map(s => `
+        <tr>
+          <td><strong>${esc(s.userName||'')}</strong></td>
+          <td>${esc(s.userEmail||'')}</td>
+          <td>
+            <span class="session-dot ${s.status==='connected'?'connected':s.status==='qr'?'qr':'disconnected'}"></span>
+            ${esc(s.status||'unknown')}
+          </td>
+          <td>${s.connected ? '<span class="badge badge-connected">Yes</span>' : '<span class="badge badge-disconnected">No</span>'}</td>
+          <td><button class="btn btn-xs btn-danger" onclick="disconnectSession('${s.userId}')">Disconnect</button></td>
+        </tr>
+      `).join('');
+    }
+
+    async function disconnectSession(userId) {
+      if (!confirm('Disconnect this WhatsApp session?')) return;
+      const d = await apiFetch(API+'/whatsapp-sessions/'+userId+'/disconnect', { method: 'POST' });
+      if (d) { toast('Session disconnected'); loadSessions(); }
+    }
+
+    function handleLogout() { Auth.logout(); }
+
+    // ─── Edit User ───────────────────────────────────────────
+    let editUserId = null;
+    function showEditUser(id, name, email, role) {
+      editUserId = id;
+      document.getElementById('editUserName').value = name;
+      document.getElementById('editUserEmail').value = email;
+      document.getElementById('editUserRole').value = role;
+      document.getElementById('editUserModal').style.display = 'flex';
+    }
+    async function confirmEditUser() {
+      const name = document.getElementById('editUserName').value.trim();
+      const role = document.getElementById('editUserRole').value;
+      if (!name) { toast('Name required', 'error'); return; }
+      const d = await apiFetch(API+'/users/'+editUserId, { method: 'PUT', body: { name, role } });
+      if (d) { toast('User updated'); closeModal('editUserModal'); loadUsers(); }
+    }
+
+    // ─── User Detail ─────────────────────────────────────────
+    async function viewUserDetail(id) {
+      const d = await apiFetch(API+'/users/'+id);
+      if (!d) return;
+      const u = d.user;
+      const c = d.campaigns;
+      const logs = d.logs || [];
+      document.getElementById('userDetailContent').innerHTML = `
+        <div style="margin-bottom:16px">
+          <p><strong>Name:</strong> ${esc(u.name)}</p>
+          <p><strong>Email:</strong> ${esc(u.email)}</p>
+          <p><strong>Role:</strong> ${esc(u.role)}</p>
+          <p><strong>Status:</strong> ${u.suspended ? 'Suspended' : 'Active'}</p>
+          <p><strong>WhatsApp:</strong> <span class="session-dot ${d.whatsappStatus==='connected'?'connected':d.whatsappStatus==='qr'?'qr':'disconnected'}"></span> ${esc(d.whatsappStatus||'unknown')}</p>
+          <p><strong>Created:</strong> ${u.createdAt ? new Date(u.createdAt).toLocaleString() : '-'}</p>
+          <p><strong>Last Login:</strong> ${u.lastLogin ? new Date(u.lastLogin).toLocaleString() : 'Never'}</p>
+        </div>
+        <h4 style="font-size:14px;margin-bottom:8px">Campaigns (${c.total})</h4>
+        <p style="font-size:13px;color:var(--text-secondary);margin-bottom:12px">Sent: ${c.stats.sent} | Failed: ${c.stats.failed} | Completed: ${c.completed}</p>
+        <h4 style="font-size:14px;margin-bottom:8px">Recent Activity (${logs.length})</h4>
+        <div style="max-height:200px;overflow-y:auto;font-size:12px">
+          ${logs.map(l => `<div style="padding:4px 0;border-bottom:1px solid var(--border)"><span class="mono">${new Date(l.timestamp).toLocaleString()}</span> - ${esc(l.action)}</div>`).join('')}
+        </div>
+      `;
+      document.getElementById('userDetailModal').style.display = 'flex';
+    }
+
+    // ─── Upload Contacts Viewer ───────────────────────────────
+    let _uploadContacts = [];
+    async function viewUploadContacts(id) {
+      const d = await apiFetch(API+'/uploads/'+id+'/contacts');
+      if (!d) return;
+      _uploadContacts = d.contacts || [];
+      document.getElementById('contactSearch').value = '';
+      renderContacts(_uploadContacts);
+      document.getElementById('uploadContactsModal').style.display = 'flex';
+    }
+    function renderContacts(contacts) {
+      const html = contacts.length === 0
+        ? '<p style="padding:16px;color:var(--text-secondary);text-align:center">No contacts found</p>'
+        : '<table class="admin-table"><thead><tr><th>#</th><th>Phone</th><th>Name</th></tr></thead><tbody>' +
+          contacts.map((c, i) => `<tr><td>${i+1}</td><td class="mono">${esc(c.phone)}</td><td>${esc(c.name||'-')}</td></tr>`).join('') +
+          '</tbody></table>';
+      document.getElementById('contactsContent').innerHTML = html;
+    }
+    function filterContacts() {
+      const q = document.getElementById('contactSearch').value.toLowerCase();
+      const filtered = _uploadContacts.filter(c => (c.phone||'').toLowerCase().includes(q) || (c.name||'').toLowerCase().includes(q));
+      renderContacts(filtered);
+    }
+
+    // ─── Upload Download ─────────────────────────────────────
+    function downloadUpload(id) {
+      window.open(API+'/uploads/'+id+'/download', '_blank');
+    }
+
+    // ─── Report Detail ────────────────────────────────────────
+    async function viewReportDetail(id) {
+      const d = await apiFetch(API+'/reports/'+id);
+      if (!d) return;
+      document.getElementById('reportDetailContent').innerHTML = `
+        <pre style="font-size:12px;font-family:monospace;background:#f8fafc;padding:16px;border-radius:8px;overflow:auto;max-height:500px">${esc(JSON.stringify(d.report.data||d.report, null, 2))}</pre>
+      `;
+      document.getElementById('reportDetailModal').style.display = 'flex';
+    }
+
+    // ─── User Report Generation ──────────────────────────────
+    async function loadReportUsers() {
+      const d = await apiFetch(API+'/users?limit=200');
+      if (!d) return;
+      const sel = document.getElementById('reportUserSelect');
+      sel.innerHTML = '<option value="">-- Generate User Report --</option>' +
+        d.users.map(u => `<option value="${u.id}">${esc(u.name)} (${esc(u.email)})</option>`).join('');
+    }
+    async function generateUserReport() {
+      const userId = document.getElementById('reportUserSelect').value;
+      if (!userId) { toast('Select a user first', 'error'); return; }
+      const d = await apiFetch(API+'/reports/generate', { method: 'POST', body: { type: 'user', userId } });
+      if (d) { toast('User report generated'); loadReports(); }
+    }
+
+    function esc(t) { const d = document.createElement('div'); d.textContent = t; return d.innerHTML; }
+    function jesc(t) { if (t == null) return ''; return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,"\\x27").replace(/\n/g,"\\n"); }
+
+    loadStats();
+    loadReportUsers();
+  </script>
+</body>
+</html>

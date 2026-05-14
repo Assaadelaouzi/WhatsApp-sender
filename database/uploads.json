@@ -1,0 +1,38 @@
+[
+  {
+    "id": "f525f5bf-4fb5-4c1c-9123-8bab8041aa82",
+    "userId": "13d95dca-81ec-490b-88f8-1f9c98ee8eee",
+    "fileName": "client.xlsx",
+    "filePath": "",
+    "contactCount": 2,
+    "contacts": [
+      {
+        "phone": "212645609313",
+        "name": ""
+      },
+      {
+        "phone": "212653879012",
+        "name": ""
+      }
+    ],
+    "uploadedAt": "2026-05-14T15:49:07.002Z"
+  },
+  {
+    "id": "cf0205fc-a79f-4d0d-8eca-3f2062788b6e",
+    "userId": "13d95dca-81ec-490b-88f8-1f9c98ee8eee",
+    "fileName": "client.xlsx",
+    "filePath": "",
+    "contactCount": 2,
+    "contacts": [
+      {
+        "phone": "212645609313",
+        "name": ""
+      },
+      {
+        "phone": "212653879012",
+        "name": ""
+      }
+    ],
+    "uploadedAt": "2026-05-14T16:16:24.387Z"
+  }
+]

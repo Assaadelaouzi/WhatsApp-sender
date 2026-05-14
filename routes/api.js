@@ -3,16 +3,17 @@ const multer = require('multer');
 const path = require('path');
 const fs = require('fs');
 const router = express.Router();
+const { authenticateToken } = require('../middleware/auth');
+const { apiLimiter } = require('../middleware/rateLimiter');
 
 const WhatsAppController = require('../controllers/whatsappController');
 const MessageController = require('../controllers/messageController');
 
 const storage = multer.diskStorage({
   destination: (req, file, cb) => {
-    const uploadDir = path.join(__dirname, '..', 'uploads');
-    if (!fs.existsSync(uploadDir)) {
-      fs.mkdirSync(uploadDir, { recursive: true });
-    }
+    const userId = req.user?.userId || 'temp';
+    const uploadDir = path.join(__dirname, '..', 'storage', 'uploads', userId);
+    if (!fs.existsSync(uploadDir)) fs.mkdirSync(uploadDir, { recursive: true });
     cb(null, uploadDir);
   },
   filename: (req, file, cb) => {
@@ -29,11 +30,10 @@ const fileFilter = (req, file, cb) => {
   }
 };
 
-const upload = multer({
-  storage,
-  fileFilter,
-  limits: { fileSize: 10 * 1024 * 1024 }
-});
+const upload = multer({ storage, fileFilter, limits: { fileSize: 10 * 1024 * 1024 } });
+
+router.use(authenticateToken);
+router.use(apiLimiter);
 
 router.get('/whatsapp/status', WhatsAppController.getStatus);
 router.post('/whatsapp/init', WhatsAppController.initialize);
@@ -51,14 +51,10 @@ router.post('/reset', MessageController.resetCampaign);
 
 router.use((err, req, res, next) => {
   if (err instanceof multer.MulterError) {
-    if (err.code === 'LIMIT_FILE_SIZE') {
-      return res.status(400).json({ success: false, error: 'File too large. Max 10MB.' });
-    }
+    if (err.code === 'LIMIT_FILE_SIZE') return res.status(400).json({ success: false, error: 'File too large. Max 10MB.' });
     return res.status(400).json({ success: false, error: err.message });
   }
-  if (err) {
-    return res.status(400).json({ success: false, error: err.message });
-  }
+  if (err) return res.status(400).json({ success: false, error: err.message });
   next();
 });
 

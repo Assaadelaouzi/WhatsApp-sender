@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login - WhatsApp Bulk Sender</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="auth-body">
+  <div class="auth-container">
+    <div class="auth-card">
+      <div class="auth-logo">
+        <div class="logo-icon">WB</div>
+        <h1>WhatsApp Bulk</h1>
+        <p>Sign in to your dashboard</p>
+      </div>
+      <form id="loginForm" onsubmit="handleLogin(event)" class="auth-form">
+        <div class="form-group">
+          <label for="email">Email</label>
+          <input type="email" id="email" placeholder="admin@example.com" required autocomplete="email" />
+        </div>
+        <div class="form-group">
+          <label for="password">Password</label>
+          <input type="password" id="password" placeholder="Enter password" required autocomplete="current-password" />
+        </div>
+        <div class="form-group remember-row">
+          <label class="toggle-label">
+            <input type="checkbox" id="rememberMe" checked />
+            <span class="toggle-switch"></span>
+            Remember me
+          </label>
+        </div>
+        <div id="loginError" class="form-error" style="display:none;"></div>
+        <button type="submit" class="btn btn-primary btn-block" id="loginBtn">
+          <span id="loginBtnText">Sign In</span>
+          <span id="loginBtnSpinner" class="spinner" style="display:none;"></span>
+        </button>
+      </form>
+      <div class="auth-footer">
+        Don't have an account? <a href="/register">Register</a>
+      </div>
+      <div class="auth-demo">
+        <p>Demo: admin@example.com / Admin123!</p>
+      </div>
+      <div class="sidebar-footer" style="margin-top:16px;padding:12px;background:var(--bg);border-radius:8px;">
+        <p class="disclaimer" style="color:var(--text-secondary);font-size:11px;text-align:center;">
+          This tool is for legitimate communication only. Misuse may result in WhatsApp account restriction or ban.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/auth.js"></script>
+  <script>
+    async function handleLogin(e) {
+      e.preventDefault();
+      const email = document.getElementById('email').value;
+      const password = document.getElementById('password').value;
+      const rememberMe = document.getElementById('rememberMe').checked;
+      const errorDiv = document.getElementById('loginError');
+      const btn = document.getElementById('loginBtn');
+      const btnText = document.getElementById('loginBtnText');
+      const spinner = document.getElementById('loginBtnSpinner');
+
+      errorDiv.style.display = 'none';
+      btn.disabled = true;
+      btnText.textContent = 'Signing in...';
+      spinner.style.display = 'inline-block';
+
+      try {
+        const data = await Auth.login(email, password, rememberMe);
+        if (!data.success) {
+          errorDiv.textContent = data.message || data.error || 'Login failed';
+          errorDiv.style.display = 'block';
+        }
+      } catch (err) {
+        errorDiv.textContent = 'Connection error. Please try again.';
+        errorDiv.style.display = 'block';
+      }
+
+      btn.disabled = false;
+      btnText.textContent = 'Sign In';
+      spinner.style.display = 'none';
+    }
+  </script>
+</body>
+</html>

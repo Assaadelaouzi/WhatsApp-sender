@@ -1,7 +1,7 @@
 {
   "name": "whatsapp-bulk-messaging",
   "version": "1.0.0",
-  "description": "Production-ready WhatsApp Bulk Messaging Dashboard",
+  "description": "Multi-user WhatsApp Bulk Messaging Dashboard with Auth",
   "main": "server.js",
   "engines": {
     "node": ">=18.0.0"
@@ -12,12 +12,19 @@
     "postinstall": "node -e \"try{require('puppeteer').executablePath()}catch(e){process.exit(0)}\""
   },
   "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "cookie-parser": "^1.4.6",
     "express": "^4.18.2",
-    "socket.io": "^4.7.2",
-    "whatsapp-web.js": "^1.23.0",
-    "qrcode-terminal": "^0.12.0",
+    "express-rate-limit": "^7.1.5",
+    "helmet": "^7.1.0",
+    "jsonwebtoken": "^9.0.2",
     "multer": "^1.4.5-lts.1",
-    "xlsx": "^0.18.5",
-    "qrcode": "^1.5.3"
+    "nodemailer": "^8.0.7",
+    "qrcode": "^1.5.3",
+    "qrcode-terminal": "^0.12.0",
+    "socket.io": "^4.7.2",
+    "uuid": "^9.0.0",
+    "whatsapp-web.js": "^1.23.0",
+    "xlsx": "^0.18.5"
   }
 }

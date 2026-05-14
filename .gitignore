@@ -4,3 +4,6 @@ uploads/
 reports/
 .env
 *.log
+cookies.txt
+server.err
+storage/

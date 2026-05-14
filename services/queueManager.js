@@ -163,7 +163,7 @@ class QueueManager {
 
         item.errors.push(errMsg);
 
-        if (attempt < this.maxRetries) {
+        if (attempt < this.maxRetries && !this._stopped && !this.isPaused) {
           const backoff = this._exponentialBackoff(attempt);
           logger.warn(`Retrying ${item.data.phone} in ${backoff}ms...`);
           await this._sleep(backoff);

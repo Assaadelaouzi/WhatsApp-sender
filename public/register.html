@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Register - WhatsApp Bulk Sender</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="auth-body">
+  <div class="auth-container">
+    <div class="auth-card">
+      <div class="auth-logo">
+        <div class="logo-icon">WB</div>
+        <h1>WhatsApp Bulk</h1>
+        <p>Create your account</p>
+      </div>
+      <form id="registerForm" onsubmit="handleRegister(event)" class="auth-form">
+        <div class="form-group">
+          <label for="name">Full Name</label>
+          <input type="text" id="name" placeholder="Your name" required autocomplete="name" />
+        </div>
+        <div class="form-group">
+          <label for="email">Email</label>
+          <input type="email" id="email" placeholder="you@example.com" required autocomplete="email" />
+        </div>
+        <div class="form-group">
+          <label for="password">Password (min 6 characters)</label>
+          <input type="password" id="password" placeholder="Create a password" required minlength="6" autocomplete="new-password" />
+        </div>
+        <div id="registerError" class="form-error" style="display:none;"></div>
+        <button type="submit" class="btn btn-primary btn-block" id="registerBtn">
+          <span id="registerBtnText">Create Account</span>
+          <span id="registerBtnSpinner" class="spinner" style="display:none;"></span>
+        </button>
+      </form>
+      <div class="auth-footer">
+        Already have an account? <a href="/login">Sign in</a>
+      </div>
+      <div class="sidebar-footer" style="margin-top:16px;padding:12px;background:var(--bg);border-radius:8px;">
+        <p class="disclaimer" style="color:var(--text-secondary);font-size:11px;text-align:center;">
+          This tool is for legitimate communication only. Misuse may result in WhatsApp account restriction or ban.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/auth.js"></script>
+  <script>
+    async function handleRegister(e) {
+      e.preventDefault();
+      const name = document.getElementById('name').value;
+      const email = document.getElementById('email').value;
+      const password = document.getElementById('password').value;
+      const errorDiv = document.getElementById('registerError');
+      const btn = document.getElementById('registerBtn');
+      const btnText = document.getElementById('registerBtnText');
+      const spinner = document.getElementById('registerBtnSpinner');
+
+      errorDiv.style.display = 'none';
+      btn.disabled = true;
+      btnText.textContent = 'Creating account...';
+      spinner.style.display = 'inline-block';
+
+      try {
+        const data = await Auth.register(name, email, password);
+        if (data.success) {
+          window.location.href = '/dashboard';
+        } else {
+          errorDiv.textContent = data.message || data.error || 'Registration failed';
+          errorDiv.style.display = 'block';
+        }
+      } catch (err) {
+        errorDiv.textContent = 'Connection error. Please try again.';
+        errorDiv.style.display = 'block';
+      }
+
+      btn.disabled = false;
+      btnText.textContent = 'Create Account';
+      spinner.style.display = 'none';
+    }
+  </script>
+</body>
+</html>

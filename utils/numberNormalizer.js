@@ -1,6 +1,4 @@
-const https = require('https');
-
-const COUNTRY_CODE_DEFAULT = '212';
+const COUNTRY_CODE_DEFAULT = process.env.COUNTRY_CODE || '212';
 const MIN_VALID_LENGTH = 9;
 const MAX_VALID_LENGTH = 15;
 

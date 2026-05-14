@@ -4,40 +4,44 @@ const QueueManager = require('./queueManager');
 const ReportGenerator = require('../utils/reportGenerator');
 const WhatsAppService = require('./whatsappService');
 const logger = require('./logger');
+const db = require('../database/dbService');
 
 class CampaignManager {
   constructor() {
-    this.currentCampaign = null;
-    this.campaignHistory = [];
-    this.queueManager = null;
-    this.maxHistory = 20;
+    this._campaigns = new Map();
   }
 
-  createCampaign(contacts, message, options = {}) {
+  _getUserCampaigns(userId) {
+    if (!this._campaigns.has(userId)) {
+      this._campaigns.set(userId, { current: null, history: [], queueManager: null });
+    }
+    return this._campaigns.get(userId);
+  }
+
+  createCampaign(userId, contacts, message, options = {}) {
+    const uc = this._getUserCampaigns(userId);
     const campaign = {
       id: `cmp_${Date.now()}_${Math.random().toString(36).substr(2, 6)}`,
+      userId,
       status: 'created',
-      contacts: contacts.map(c => ({
-        phone: c.phone,
-        name: c.name || c.phone
-      })),
+      contacts: contacts.map(c => ({ phone: c.phone, name: c.name || c.phone })),
       message,
       safeMode: options.safeMode !== false,
       createdAt: Date.now(),
       startedAt: null,
       completedAt: null,
-      stats: { sent: 0, failed: 0, skipped: 0, total: contacts.length },
-      results: [],
-      error: null
+      reportFile: null,
+      reportPath: null,
+      stats: { sent: 0, failed: 0, skipped: 0, total: contacts.length }
     };
 
-    this.currentCampaign = campaign;
-    this._initQueue(campaign, options);
+    uc.current = campaign;
+    uc.queueManager = this._initQueue(userId, campaign, options);
     return campaign;
   }
 
-  _initQueue(campaign, options) {
-    this.queueManager = new QueueManager({
+  _initQueue(userId, campaign, options) {
+    const qm = new QueueManager({
       concurrency: 1,
       delayMin: options.delayMin || 15000,
       delayMax: options.delayMax || 45000,
@@ -45,41 +49,29 @@ class CampaignManager {
       safeMode: campaign.safeMode
     });
 
-    this.queueManager.setProcessor(async (contact) => {
-      const client = WhatsAppService.getRawClient();
-      if (!client) {
-        throw new Error('WhatsApp client not available');
-      }
+    qm.setProcessor(async (contact) => {
+      const client = WhatsAppService.getClient(userId);
+      if (!client) throw new Error('WhatsApp client not available');
 
       const state = await client.getState().catch(() => 'DISCONNECTED');
-      if (state === 'DISCONNECTED' || state === 'UNPAIRED') {
-        throw new Error('WhatsApp disconnected');
-      }
+      if (state === 'DISCONNECTED' || state === 'UNPAIRED') throw new Error('WhatsApp disconnected');
 
-      const personalized = this._personalizeMessage(campaign.message, contact);
-
+      const personalized = this._personalize(campaign.message, contact);
       const numberId = await this._getNumberIdSafe(client, contact.phone);
-      if (!numberId) {
-        throw new Error('NOT_REGISTERED');
-      }
 
+      if (!numberId) throw new Error('NOT_REGISTERED');
       await client.sendMessage(numberId._serialized, personalized);
-
-      const delay = campaign.safeMode ? this._randomDelay() : 3000;
-      return { delay };
     });
 
-    this.queueManager.add(campaign.contacts);
+    qm.add(campaign.contacts);
+    return qm;
   }
 
   async _getNumberIdSafe(client, phone, maxRetries = 2) {
     for (let i = 0; i <= maxRetries; i++) {
       try {
-        const timeout = new Promise((_, reject) =>
-          setTimeout(() => reject(new Error('TIMEOUT')), 25000)
-        );
-        const result = await Promise.race([client.getNumberId(phone), timeout]);
-        return result;
+        const timeout = new Promise((_, reject) => setTimeout(() => reject(new Error('TIMEOUT')), 25000));
+        return await Promise.race([client.getNumberId(phone), timeout]);
       } catch (err) {
         if (i >= maxRetries) return null;
         await new Promise(r => setTimeout(r, 2000 * (i + 1)));
@@ -88,175 +80,181 @@ class CampaignManager {
     return null;
   }
 
-  _personalizeMessage(template, contact) {
+  _personalize(template, contact) {
     let msg = template;
     msg = msg.replace(/\{\{name\}\}/gi, contact.name || contact.phone);
     msg = msg.replace(/\{\{phone\}\}/gi, contact.phone);
     return msg;
   }
 
-  _randomDelay() {
-    return Math.floor(Math.random() * 30001) + 15000;
-  }
+  async start(userId) {
+    const uc = this._getUserCampaigns(userId);
+    if (!uc.current || !uc.queueManager) throw new Error('No campaign created');
 
-  async start() {
-    if (!this.currentCampaign || !this.queueManager) {
-      throw new Error('No campaign created');
-    }
+    if (!WhatsAppService.isConnected(userId)) throw new Error('WhatsApp is not connected');
 
-    const status = WhatsAppService.getStatus();
-    if (status !== 'connected') {
-      throw new Error('WhatsApp is not connected');
-    }
+    uc.current.status = 'running';
+    uc.current.startedAt = Date.now();
+    logger.info(`[${userId}] Campaign ${uc.current.id} started (${uc.current.contacts.length} contacts)`);
 
-    this.currentCampaign.status = 'running';
-    this.currentCampaign.startedAt = Date.now();
-    logger.info(`Campaign ${this.currentCampaign.id} started: ${this.currentCampaign.contacts.length} contacts`);
-
-    this.queueManager.start().catch((err) => {
-      logger.error(`Campaign error: ${err.message}`);
-      this.currentCampaign.status = 'failed';
-      this.currentCampaign.error = err.message;
+    uc.queueManager.start().catch(err => {
+      logger.error(`[${userId}] Campaign error: ${err.message}`);
+      uc.current.status = 'failed';
     });
 
-    this._startMonitor();
+    this._startMonitor(userId);
   }
 
-  _startMonitor() {
-    this._monitorInterval = setInterval(() => {
-      if (!this.currentCampaign || !this.queueManager) {
-        this._stopMonitor();
-        return;
-      }
+  _startMonitor(userId) {
+    const uc = this._getUserCampaigns(userId);
+    if (uc._monitor) clearInterval(uc._monitor);
 
-      const qs = this.queueManager.getStatus();
-      this.currentCampaign.stats = {
-        sent: qs.completed,
-        failed: qs.failed,
-        skipped: qs.skipped,
-        total: qs.total
-      };
+    uc._monitor = setInterval(() => {
+      const uc2 = this._getUserCampaigns(userId);
+      if (!uc2.current || !uc2.queueManager) { this._stopMonitor(userId); return; }
 
-      if (!qs.isRunning && qs.total > 0) {
-        this._finalize();
-      }
+      const qs = uc2.queueManager.getStatus();
+      uc2.current.stats = { sent: qs.completed, failed: qs.failed, skipped: qs.skipped, total: qs.total };
+
+      if (!qs.isRunning && qs.total > 0) this._finalize(userId);
     }, 2000);
   }
 
-  _stopMonitor() {
-    if (this._monitorInterval) {
-      clearInterval(this._monitorInterval);
-      this._monitorInterval = null;
-    }
+  _stopMonitor(userId) {
+    const uc = this._getUserCampaigns(userId);
+    if (uc._monitor) { clearInterval(uc._monitor); uc._monitor = null; }
   }
 
-  async _finalize() {
-    this._stopMonitor();
-    if (!this.currentCampaign) return;
+  _finalize(userId) {
+    const uc = this._getUserCampaigns(userId);
+    if (uc._finalizing) return;
+    uc._finalizing = true;
+    this._stopMonitor(userId);
+    if (!uc.current) return;
 
-    this.currentCampaign.completedAt = Date.now();
-    this.currentCampaign.status = 'completed';
-    this.currentCampaign.results = this.queueManager.getResults() || [];
-    this.currentCampaign.stats = {
-      sent: this.queueManager.completed,
-      failed: this.queueManager.failed,
-      skipped: this.queueManager.skipped,
-      total: this.queueManager.total
+    uc.current.completedAt = Date.now();
+    uc.current.status = 'completed';
+    uc.current.stats = {
+      sent: uc.queueManager.completed,
+      failed: uc.queueManager.failed,
+      skipped: uc.queueManager.skipped,
+      total: uc.queueManager.total
     };
 
-    this._saveReport();
-    this._addToHistory();
+    this._saveReport(userId);
+    this._saveCampaignRecord(userId);
 
-    logger.complete({
-      ...this.currentCampaign.stats,
-      campaignId: this.currentCampaign.id,
-      reportFile: this.currentCampaign.reportFile || ''
-    });
-
-    logger.info(`Campaign ${this.currentCampaign.id} completed`);
+    logger.complete({ ...uc.current.stats, campaignId: uc.current.id, userId });
+    logger.info(`[${userId}] Campaign ${uc.current.id} completed`);
   }
 
-  _saveReport() {
+  _saveReport(userId) {
+    const uc = this._getUserCampaigns(userId);
     try {
-      const reportDir = path.join(__dirname, '..', 'reports');
-      if (!fs.existsSync(reportDir)) {
-        fs.mkdirSync(reportDir, { recursive: true });
-      }
-      const fileName = `report_${this.currentCampaign.id}.xlsx`;
-      const filePath = path.join(reportDir, fileName);
-      ReportGenerator.generateReport(this.currentCampaign.results, filePath);
-      this.currentCampaign.reportFile = fileName;
-      this.currentCampaign.reportPath = filePath;
+      const dir = path.join(__dirname, '..', 'storage', 'reports', userId);
+      if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+
+      const fileName = `report_${uc.current.id}.xlsx`;
+      const filePath = path.join(dir, fileName);
+      const results = uc.queueManager.getResults() || [];
+      ReportGenerator.generateReport(results, filePath);
+      uc.current.reportFile = fileName;
+      uc.current.reportPath = filePath;
     } catch (err) {
-      logger.error(`Failed to save report: ${err.message}`);
+      logger.error(`[${userId}] Report save failed: ${err.message}`);
     }
   }
 
-  _addToHistory() {
-    const entry = {
-      id: this.currentCampaign.id,
-      status: this.currentCampaign.status,
-      stats: { ...this.currentCampaign.stats },
-      total: this.currentCampaign.contacts.length,
-      startedAt: this.currentCampaign.startedAt,
-      completedAt: this.currentCampaign.completedAt,
-      reportFile: this.currentCampaign.reportFile || null
+  _saveCampaignRecord(userId) {
+    const uc = this._getUserCampaigns(userId);
+    if (!uc.current) return;
+
+    const record = {
+      campaignId: uc.current.id,
+      userId,
+      status: uc.current.status,
+      stats: uc.current.stats,
+      contactsCount: uc.current.contacts.length,
+      message: uc.current.message?.substring(0, 100),
+      safeMode: uc.current.safeMode,
+      createdAt: new Date(uc.current.createdAt).toISOString(),
+      startedAt: uc.current.startedAt ? new Date(uc.current.startedAt).toISOString() : null,
+      completedAt: uc.current.completedAt ? new Date(uc.current.completedAt).toISOString() : null,
+      reportFile: uc.current.reportFile
     };
-    this.campaignHistory.unshift(entry);
-    if (this.campaignHistory.length > this.maxHistory) {
-      this.campaignHistory.pop();
+
+    try {
+      db.insert('campaigns', record);
+    } catch (err) {
+      logger.error(`[${userId}] DB save failed: ${err.message}`);
     }
   }
 
-  async resume() {
-    if (!this.currentCampaign || !this.queueManager) return;
-    this.currentCampaign.status = 'running';
-    this.queueManager.resume();
-    this._startMonitor();
+  async resume(userId) {
+    const uc = this._getUserCampaigns(userId);
+    if (!uc.current || !uc.queueManager) return;
+    uc.current.status = 'running';
+    uc.queueManager.resume();
+    this._startMonitor(userId);
   }
 
-  async pause() {
-    if (!this.currentCampaign || !this.queueManager) return;
-    this.currentCampaign.status = 'paused';
-    this.queueManager.pause();
+  async pause(userId) {
+    const uc = this._getUserCampaigns(userId);
+    if (!uc.current || !uc.queueManager) return;
+    uc.current.status = 'paused';
+    uc.queueManager.pause();
   }
 
-  async stop() {
-    if (!this.currentCampaign || !this.queueManager) return;
-    this.currentCampaign.status = 'stopped';
-    this.queueManager.stop();
-    this._stopMonitor();
-    this._finalize();
+  async stop(userId) {
+    const uc = this._getUserCampaigns(userId);
+    if (!uc.current || !uc.queueManager) return;
+    uc.current.status = 'stopped';
+    uc.queueManager.stop();
+    this._stopMonitor(userId);
+    this._finalize(userId);
   }
 
-  getStatus() {
-    if (!this.currentCampaign) {
-      return { hasCampaign: false };
-    }
-    const qs = this.queueManager ? this.queueManager.getStatus() : {};
+  getStatus(userId) {
+    const uc = this._getUserCampaigns(userId);
+    if (!uc.current) return { hasCampaign: false };
+
+    const qs = uc.queueManager ? uc.queueManager.getStatus() : {};
     return {
       hasCampaign: true,
-      campaignId: this.currentCampaign.id,
-      status: this.currentCampaign.status,
-      message: this.currentCampaign.message?.substring(0, 50) || '',
-      stats: { ...this.currentCampaign.stats },
+      campaignId: uc.current.id,
+      status: uc.current.status,
+      safeMode: uc.current.safeMode,
+      stats: { ...uc.current.stats },
       queue: qs,
-      reportFile: this.currentCampaign.reportFile || null
+      reportFile: uc.current.reportFile
     };
   }
 
-  getHistory() {
-    return this.campaignHistory;
+  getHistory(userId) {
+    try {
+      return db.findWhere('campaigns', c => c.userId === userId)
+        .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
+        .slice(0, 20);
+    } catch {
+      return [];
+    }
   }
 
-  getReportPath() {
-    return this.currentCampaign?.reportPath || null;
+  getReportPath(userId) {
+    const uc = this._getUserCampaigns(userId);
+    return uc.current?.reportPath || null;
   }
 
-  reset() {
-    this._stopMonitor();
-    this.currentCampaign = null;
-    this.queueManager = null;
+  getReportFile(userId) {
+    const uc = this._getUserCampaigns(userId);
+    return uc.current?.reportFile || null;
+  }
+
+  reset(userId) {
+    const uc = this._getUserCampaigns(userId);
+    this._stopMonitor(userId);
+    uc.current = null;
+    uc.queueManager = null;
   }
 }
 

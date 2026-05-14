@@ -1,0 +1,31 @@
+[
+  {
+    "id": "c02991eb-5a81-461d-93f4-03bc90febea4",
+    "name": "Super Admin",
+    "email": "admin@admin.com",
+    "password": "$2a$12$C3O6ZCWe3Uo3bDlIRcZV.OsvwWRFtu2atg6wLWYag5gFuk4E7LViC",
+    "role": "super_admin",
+    "createdAt": "2026-05-14T14:23:43.666Z",
+    "lastLogin": "2026-05-14T16:17:05.857Z",
+    "refreshToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiJjMDI5OTFlYi01YTgxLTQ2MWQtOTNmNC0wM2JjOTBmZWJlYTQiLCJ0b2tlblZlcnNpb24iOjAsImlhdCI6MTc3ODc3NTQyNSwiZXhwIjoxNzc5MzgwMjI1fQ.8BLIlyhThTgNtQox_9sPL8SjLRX4UOJe2LLxOVpQqtw"
+  },
+  {
+    "id": "5e3f1670-dc32-44f5-80ea-c0d07b63c40d",
+    "name": "Assaad Elaouzi",
+    "email": "elaouziassaad2@gmail.com",
+    "password": "$2a$12$7wEy5hYoWxnfYjWPC5fBOuKGOfk0kPhmMN85LUIcgXPixWvGu9Vee",
+    "role": "user",
+    "createdAt": "2026-05-14T14:39:19.932Z",
+    "lastLogin": null
+  },
+  {
+    "id": "13d95dca-81ec-490b-88f8-1f9c98ee8eee",
+    "name": "assaad",
+    "email": "kokho@gmail.com",
+    "password": "$2a$12$wVPha2Fs9/LJyvHR2GjS2uLKzN0GbjTfcsQroOG2PrrrH1fjpe50m",
+    "role": "user",
+    "createdAt": "2026-05-14T14:58:38.428Z",
+    "lastLogin": "2026-05-14T16:13:40.228Z",
+    "refreshToken": null
+  }
+]

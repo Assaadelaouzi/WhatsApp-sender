@@ -1,0 +1,56 @@
+[
+  {
+    "campaignId": "cmp_1778771698645_y5mwca",
+    "userId": "13d95dca-81ec-490b-88f8-1f9c98ee8eee",
+    "status": "completed",
+    "stats": {
+      "sent": 2,
+      "failed": 0,
+      "skipped": 0,
+      "total": 2
+    },
+    "contactsCount": 2,
+    "message": "hi mama",
+    "safeMode": false,
+    "createdAt": "2026-05-14T15:14:58.645Z",
+    "startedAt": "2026-05-14T15:14:58.645Z",
+    "completedAt": "2026-05-14T15:15:06.668Z",
+    "reportFile": "report_cmp_1778771698645_y5mwca.xlsx"
+  },
+  {
+    "campaignId": "cmp_1778773752586_icn9ip",
+    "userId": "13d95dca-81ec-490b-88f8-1f9c98ee8eee",
+    "status": "completed",
+    "stats": {
+      "sent": 2,
+      "failed": 0,
+      "skipped": 0,
+      "total": 2
+    },
+    "contactsCount": 2,
+    "message": "hii",
+    "safeMode": false,
+    "createdAt": "2026-05-14T15:49:12.586Z",
+    "startedAt": "2026-05-14T15:49:12.587Z",
+    "completedAt": "2026-05-14T15:49:20.608Z",
+    "reportFile": "report_cmp_1778773752586_icn9ip.xlsx"
+  },
+  {
+    "campaignId": "cmp_1778775388825_1vin4o",
+    "userId": "13d95dca-81ec-490b-88f8-1f9c98ee8eee",
+    "status": "completed",
+    "stats": {
+      "sent": 0,
+      "failed": 0,
+      "skipped": 0,
+      "total": 2
+    },
+    "contactsCount": 2,
+    "message": "hiii",
+    "safeMode": true,
+    "createdAt": "2026-05-14T16:16:28.825Z",
+    "startedAt": "2026-05-14T16:16:28.825Z",
+    "completedAt": "2026-05-14T16:16:35.981Z",
+    "reportFile": "report_cmp_1778775388825_1vin4o.xlsx"
+  }
+]
