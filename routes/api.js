@@ -21,19 +21,18 @@ const storage = multer.diskStorage({
 });
 
 const fileFilter = (req, file, cb) => {
-  const allowed = ['.xlsx', '.xls', '.csv'];
   const ext = path.extname(file.originalname).toLowerCase();
-  if (allowed.includes(ext)) {
+  if (['.xlsx', '.xls', '.csv'].includes(ext)) {
     cb(null, true);
   } else {
-    cb(new Error('Only .xlsx, .xls, and .csv files are allowed'), false);
+    cb(new Error('Only .xlsx, .xls, and .csv files are allowed'));
   }
 };
 
 const upload = multer({
   storage,
   fileFilter,
-  limits: { fileSize: 5 * 1024 * 1024 }
+  limits: { fileSize: 10 * 1024 * 1024 }
 });
 
 router.get('/whatsapp/status', WhatsAppController.getStatus);
@@ -47,11 +46,13 @@ router.post('/send/pause', MessageController.pauseSending);
 router.post('/send/resume', MessageController.resumeSending);
 router.get('/status', MessageController.getStatus);
 router.get('/report/download', MessageController.downloadReport);
+router.get('/history', MessageController.getHistory);
+router.post('/reset', MessageController.resetCampaign);
 
 router.use((err, req, res, next) => {
   if (err instanceof multer.MulterError) {
     if (err.code === 'LIMIT_FILE_SIZE') {
-      return res.status(400).json({ success: false, error: 'File too large. Max 5MB.' });
+      return res.status(400).json({ success: false, error: 'File too large. Max 10MB.' });
     }
     return res.status(400).json({ success: false, error: err.message });
   }

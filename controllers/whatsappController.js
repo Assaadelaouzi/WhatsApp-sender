@@ -1,11 +1,12 @@
 const WhatsAppService = require('../services/whatsappService');
+const logger = require('../services/logger');
 
 exports.getStatus = async (req, res) => {
   try {
-    const status = WhatsAppService.getStatus();
     res.json({
       success: true,
-      status,
+      status: WhatsAppService.getStatus(),
+      connected: WhatsAppService.isConnected(),
       qr: WhatsAppService.getQR()
     });
   } catch (err) {
@@ -15,7 +16,9 @@ exports.getStatus = async (req, res) => {
 
 exports.initialize = async (req, res) => {
   try {
-    await WhatsAppService.initialize();
+    WhatsAppService.initialize().catch(err => {
+      logger.error(`Init error: ${err.message}`);
+    });
     res.json({ success: true, message: 'WhatsApp client initializing...' });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
@@ -25,7 +28,7 @@ exports.initialize = async (req, res) => {
 exports.disconnect = async (req, res) => {
   try {
     await WhatsAppService.disconnect();
-    res.json({ success: true, message: 'WhatsApp disconnected.' });
+    res.json({ success: true, message: 'WhatsApp disconnected' });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
   }

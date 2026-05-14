@@ -1,4 +1,5 @@
 const XLSX = require('xlsx');
+const { normalizePhoneNumber } = require('./numberNormalizer');
 
 function parseExcelContacts(filePath) {
   const workbook = XLSX.readFile(filePath);
@@ -6,33 +7,43 @@ function parseExcelContacts(filePath) {
   const sheet = workbook.Sheets[sheetName];
   const data = XLSX.utils.sheet_to_json(sheet, { defval: '' });
 
+  const seen = new Set();
   const contacts = [];
 
+  const phoneKeys = ['phone', 'Phone', 'PHONE', 'tel', 'Tel', 'TEL', 'number', 'Number', 'NUMERO', 'numero', 'mobile', 'Mobile', 'gsm', 'GSM'];
+
   for (const row of data) {
-    const phoneRaw = String(row.phone || row.Phone || row.PHONE || row.tel || row.Tel || row.number || row.Number || '').trim();
-    if (!phoneRaw) continue;
+    let rawPhone = '';
 
-    let phone = phoneRaw.replace(/[\s\-\(\)\.\+]/g, '');
-
-    if (phone.startsWith('00')) {
-      phone = phone.replace(/^00/, '');
-    }
-
-    if (!phone.startsWith('0') && phone.length >= 10 && phone.length <= 15) {
-      if (phone.startsWith('212') && phone.length === 12) {
-      } else if (phone.startsWith('1') && phone.length === 11) {
-      } else if (phone.startsWith('966') && phone.length === 12) {
-      } else if (phone.startsWith('971') && phone.length === 12) {
+    for (const key of phoneKeys) {
+      if (row[key] !== undefined && row[key] !== '') {
+        rawPhone = String(row[key]).trim();
+        break;
       }
     }
 
-    if (phone.length >= 8 && phone.length <= 15) {
-      contacts.push({
-        phone,
-        name: row.name || row.Name || row.nom || row.Nom || '',
-        raw: row
-      });
+    if (!rawPhone) {
+      const values = Object.values(row).map(v => String(v).trim()).filter(v => v.length > 0);
+      for (const val of values) {
+        const digits = val.replace(/\D/g, '');
+        if (digits.length >= 9 && digits.length <= 15) {
+          rawPhone = val;
+          break;
+        }
+      }
     }
+
+    if (!rawPhone) continue;
+
+    const phone = normalizePhoneNumber(rawPhone);
+    if (!phone) continue;
+
+    if (seen.has(phone)) continue;
+    seen.add(phone);
+
+    const name = row.name || row.Name || row.nom || row.Nom || row.prenom || row.Prenom || row.NAME || '';
+
+    contacts.push({ phone, name: String(name).trim() });
   }
 
   return contacts;

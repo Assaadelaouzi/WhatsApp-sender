@@ -574,6 +574,63 @@ body {
   font-weight: 600;
 }
 
+.header-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+/* History Table */
+.history-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.history-table th {
+  text-align: left;
+  padding: 10px 12px;
+  border-bottom: 2px solid var(--border);
+  font-weight: 600;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  font-size: 11px;
+  letter-spacing: 0.5px;
+}
+
+.history-table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.history-table tr:hover td {
+  background: #f8fafc;
+}
+
+.history-id {
+  font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+/* Reconnection info */
+#reconnectInfo {
+  margin-top: 8px;
+  padding: 6px 10px;
+  background: #fff3e0;
+  border-radius: 6px;
+  font-size: 12px;
+}
+
+#reconnectInfo label {
+  color: #e65100;
+}
+
+#reconnectText {
+  color: #bf360c;
+  font-weight: 500;
+}
+
 /* Scrollbar */
 ::-webkit-scrollbar { width: 6px; }
 ::-webkit-scrollbar-track { background: transparent; }

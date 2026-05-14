@@ -15,12 +15,8 @@
         <span>WhatsApp Bulk</span>
       </div>
       <nav class="sidebar-nav">
-        <a href="#" class="nav-item active" data-section="dashboard">
-          <span class="nav-icon">&#9679;</span> Dashboard
-        </a>
-        <a href="#" class="nav-item" data-section="campaigns">
-          <span class="nav-icon">&#9679;</span> Campaigns
-        </a>
+        <a href="#" class="nav-item active" data-section="dashboard">&#9679; Dashboard</a>
+        <a href="#" class="nav-item" data-section="history">&#9679; History</a>
       </nav>
       <div class="sidebar-footer">
         <p class="disclaimer">This tool is for legitimate communication only. Misuse may result in WhatsApp account restriction or ban.</p>
@@ -30,119 +26,134 @@
     <main class="main-content">
       <header class="top-bar">
         <h1>Messaging Dashboard</h1>
-        <div class="connection-status" id="connectionStatus">
-          <span class="status-dot disconnected" id="statusDot"></span>
-          <span id="statusText">Disconnected</span>
+        <div class="header-right">
+          <span class="connection-status" id="connectionStatus">
+            <span class="status-dot disconnected" id="statusDot"></span>
+            <span id="statusText">Disconnected</span>
+          </span>
         </div>
       </header>
 
-      <div class="dashboard-grid">
-        <!-- WhatsApp Connection Card -->
-        <section class="card card-whatsapp">
-          <div class="card-header">
-            <h2>WhatsApp Connection</h2>
-            <button class="btn btn-sm btn-outline" id="initBtn" onclick="initWhatsApp()">Initialize</button>
-          </div>
-          <div class="card-body">
-            <div class="qr-container" id="qrContainer">
-              <div class="qr-placeholder" id="qrPlaceholder">
-                <span>Click "Initialize" to generate QR code</span>
-              </div>
-              <img id="qrImage" style="display:none;" alt="QR Code" />
+      <!-- Dashboard Section -->
+      <div id="dashboardSection">
+        <div class="dashboard-grid">
+          <section class="card card-whatsapp">
+            <div class="card-header">
+              <h2>WhatsApp Connection</h2>
+              <button class="btn btn-sm btn-outline" id="initBtn" onclick="initWhatsApp()">Initialize</button>
             </div>
-            <div class="connection-info">
-              <div class="info-row">
-                <label>Status</label>
-                <span class="badge badge-disconnected" id="statusBadge">Disconnected</span>
+            <div class="card-body">
+              <div class="qr-container" id="qrContainer">
+                <div class="qr-placeholder" id="qrPlaceholder">Click "Initialize" to generate QR code</div>
+                <img id="qrImage" style="display:none;" alt="QR Code" />
               </div>
-            </div>
-          </div>
-        </section>
-
-        <!-- Upload & Message Card -->
-        <section class="card card-message">
-          <div class="card-header">
-            <h2>Upload & Compose</h2>
-          </div>
-          <div class="card-body">
-            <div class="upload-area">
-              <label class="upload-label">
-                <input type="file" id="fileInput" accept=".xlsx,.xls" onchange="uploadFile(this)" />
-                <div class="upload-box">
-                  <span class="upload-icon">+</span>
-                  <span>Upload Excel file (.xlsx)</span>
-                  <span class="upload-hint">Column "phone" required</span>
+              <div class="connection-info">
+                <div class="info-row">
+                  <label>Status</label>
+                  <span class="badge badge-disconnected" id="statusBadge">Disconnected</span>
                 </div>
-              </label>
-              <div id="fileInfo" class="file-info" style="display:none;">
-                <span id="fileCount"></span>
-                <button class="btn btn-xs btn-outline" onclick="document.getElementById('fileInput').value='';document.getElementById('fileInfo').style.display='none';">Remove</button>
+                <div class="info-row" id="reconnectInfo" style="display:none;">
+                  <label>Reconnection</label>
+                  <span id="reconnectText">Attempting...</span>
+                </div>
               </div>
             </div>
+          </section>
 
-            <div class="message-editor">
-              <label for="messageInput">Message <span class="hint">(Supports {{name}}, {{phone}})</span></label>
-              <textarea id="messageInput" placeholder="Type your message here... Supports multi-line, Arabic, French, English."></textarea>
-              <div class="char-count">
-                <span id="charCount">0</span> characters
+          <section class="card card-message">
+            <div class="card-header">
+              <h2>Upload &amp; Compose</h2>
+              <button class="btn btn-xs btn-outline" id="newCampaignBtn" onclick="resetCampaign()" style="display:none;">New Campaign</button>
+            </div>
+            <div class="card-body">
+              <div class="upload-area">
+                <label class="upload-label">
+                  <input type="file" id="fileInput" accept=".xlsx,.xls" onchange="uploadFile(this)" />
+                  <div class="upload-box" id="uploadBox">
+                    <span class="upload-icon">+</span>
+                    <span>Upload Excel file (.xlsx)</span>
+                    <span class="upload-hint">Column "phone" required</span>
+                  </div>
+                </label>
+                <div id="fileInfo" class="file-info" style="display:none;">
+                  <span id="fileCount"></span>
+                  <button class="btn btn-xs btn-outline" onclick="removeFile()">Remove</button>
+                </div>
+              </div>
+
+              <div class="message-editor">
+                <label for="messageInput">Message <span class="hint">(Use {{name}}, {{phone}})</span></label>
+                <textarea id="messageInput" placeholder="Type your message here... Supports multi-line, Arabic, French, English."></textarea>
+                <div class="char-count"><span id="charCount">0</span> characters</div>
+              </div>
+
+              <div class="controls-row">
+                <label class="toggle-label">
+                  <input type="checkbox" id="safeModeToggle" checked />
+                  <span class="toggle-switch"></span>
+                  Safe Mode <span class="hint">(15-45s delays)</span>
+                </label>
+                <div class="action-buttons">
+                  <button class="btn btn-primary" id="startBtn" onclick="startCampaign()">&#9654; Start</button>
+                  <button class="btn btn-warning" id="pauseBtn" onclick="togglePause()" disabled>&#10074;&#10074; Pause</button>
+                  <button class="btn btn-danger" id="stopBtn" onclick="stopCampaign()" disabled>&#9632; Stop</button>
+                </div>
               </div>
             </div>
+          </section>
+        </div>
 
-            <div class="controls-row">
-              <label class="toggle-label">
-                <input type="checkbox" id="safeModeToggle" checked />
-                <span class="toggle-switch"></span>
-                Safe Mode <span class="hint">(15-45s delays)</span>
-              </label>
-              <div class="action-buttons">
-                <button class="btn btn-primary" id="startBtn" onclick="startCampaign()">&#9654; Start</button>
-                <button class="btn btn-warning" id="pauseBtn" onclick="pauseCampaign()" disabled>&#10074;&#10074; Pause</button>
-                <button class="btn btn-danger" id="stopBtn" onclick="stopCampaign()" disabled>&#9632; Stop</button>
-              </div>
+        <div class="stats-row">
+          <div class="stat-card stat-total">
+            <div class="stat-value" id="statTotal">0</div>
+            <div class="stat-label">Total</div>
+          </div>
+          <div class="stat-card stat-sent">
+            <div class="stat-value" id="statSent">0</div>
+            <div class="stat-label">Sent</div>
+          </div>
+          <div class="stat-card stat-failed">
+            <div class="stat-value" id="statFailed">0</div>
+            <div class="stat-label">Failed</div>
+          </div>
+          <div class="stat-card stat-skipped">
+            <div class="stat-value" id="statSkipped">0</div>
+            <div class="stat-label">Skipped</div>
+          </div>
+          <div class="stat-card stat-remaining">
+            <div class="stat-value" id="statRemaining">0</div>
+            <div class="stat-label">Remaining</div>
+          </div>
+        </div>
+
+        <div class="progress-section">
+          <div class="progress-header">
+            <span>Progress</span>
+            <span id="progressText">0%</span>
+          </div>
+          <div class="progress-bar">
+            <div class="progress-fill" id="progressFill"></div>
+          </div>
+        </div>
+
+        <div id="reportSection" class="report-section" style="display:none;">
+          <button class="btn btn-success" onclick="downloadReport()">&#8681; Download Report</button>
+          <span id="reportSummary"></span>
+        </div>
+      </div>
+
+      <!-- History Section -->
+      <div id="historySection" style="display:none;">
+        <section class="card">
+          <div class="card-header">
+            <h2>Campaign History</h2>
+          </div>
+          <div class="card-body">
+            <div id="historyContainer">
+              <div class="log-empty">No campaigns yet.</div>
             </div>
           </div>
         </section>
-      </div>
-
-      <!-- Stats Cards -->
-      <div class="stats-row">
-        <div class="stat-card stat-total">
-          <div class="stat-value" id="statTotal">0</div>
-          <div class="stat-label">Total Contacts</div>
-        </div>
-        <div class="stat-card stat-sent">
-          <div class="stat-value" id="statSent">0</div>
-          <div class="stat-label">Sent</div>
-        </div>
-        <div class="stat-card stat-failed">
-          <div class="stat-value" id="statFailed">0</div>
-          <div class="stat-label">Failed</div>
-        </div>
-        <div class="stat-card stat-skipped">
-          <div class="stat-value" id="statSkipped">0</div>
-          <div class="stat-label">Skipped</div>
-        </div>
-        <div class="stat-card stat-remaining">
-          <div class="stat-value" id="statRemaining">0</div>
-          <div class="stat-label">Remaining</div>
-        </div>
-      </div>
-
-      <!-- Progress Bar -->
-      <div class="progress-section">
-        <div class="progress-header">
-          <span>Progress</span>
-          <span id="progressText">0%</span>
-        </div>
-        <div class="progress-bar">
-          <div class="progress-fill" id="progressFill" style="width:0%"></div>
-        </div>
-      </div>
-
-      <!-- Report Download -->
-      <div id="reportSection" class="report-section" style="display:none;">
-        <button class="btn btn-success" onclick="downloadReport()">&#8681; Download Report</button>
-        <span id="reportSummary"></span>
       </div>
 
       <!-- Live Logs -->
@@ -164,14 +175,33 @@
   </div>
 
   <script>
-    const socket = io();
-    let currentStats = { total: 0, sent: 0, failed: 0, skipped: 0, remaining: 0 };
+    const socket = io({ transports: ['websocket', 'polling'], reconnectionAttempts: 10 });
+
+    let stats = { total: 0, sent: 0, failed: 0, skipped: 0, remaining: 0 };
     let logCount = 0;
+    let isPaused = false;
+
+    socket.on('connect', () => {
+      addLog('info', 'Connected to server');
+    });
+
+    socket.on('disconnect', () => {
+      addLog('warn', 'Disconnected from server - reconnecting...');
+    });
+
+    socket.on('connect_error', (err) => {
+      addLog('error', 'Connection error: ' + err.message);
+    });
 
     socket.on('whatsapp:status', (data) => {
       updateConnectionStatus(data.status);
       if (data.qr) {
         showQR(data.qr);
+        document.getElementById('reconnectInfo').style.display = 'none';
+      }
+      if (data.reason === 'watchdog' || data.reason === 'watchdog_recovery') {
+        document.getElementById('reconnectInfo').style.display = 'flex';
+        document.getElementById('reconnectText').textContent = 'Auto-recovery in progress...';
       }
     });
 
@@ -181,19 +211,21 @@
     });
 
     socket.on('message:stats', (data) => {
-      currentStats = data;
+      stats = data;
       document.getElementById('statTotal').textContent = data.total || 0;
       document.getElementById('statSent').textContent = data.sent || 0;
       document.getElementById('statFailed').textContent = data.failed || 0;
       document.getElementById('statSkipped').textContent = data.skipped || 0;
       document.getElementById('statRemaining').textContent = data.remaining || 0;
 
-      document.getElementById('startBtn').disabled = data.isRunning;
-      document.getElementById('pauseBtn').disabled = !data.isRunning;
+      document.getElementById('startBtn').disabled = data.isRunning || !data.total;
       document.getElementById('stopBtn').disabled = !data.isRunning;
+      document.getElementById('pauseBtn').disabled = !data.isRunning;
 
-      if (data.safetyShutdown) {
-        addLog('warn', 'SAFETY SHUTDOWN ACTIVE - High error rate detected');
+      const fileInfo = document.getElementById('fileInfo');
+      if (data.total && !fileInfo.style.display || fileInfo.style.display === 'none') {
+        fileInfo.style.display = 'flex';
+        document.getElementById('fileCount').textContent = data.total + ' contacts loaded';
       }
     });
 
@@ -211,11 +243,17 @@
       document.getElementById('startBtn').disabled = false;
       document.getElementById('pauseBtn').disabled = true;
       document.getElementById('stopBtn').disabled = true;
+      document.getElementById('newCampaignBtn').style.display = 'inline-flex';
 
       const reportSection = document.getElementById('reportSection');
       reportSection.style.display = 'flex';
       document.getElementById('reportSummary').textContent =
-        `Sent: ${data.sent} | Failed: ${data.failed} | Skipped: ${data.skipped} | Total: ${data.total}`;
+        'Sent: ' + (data.sent || stats.sent) + ' | Failed: ' + (data.failed || stats.failed) +
+        ' | Skipped: ' + (data.skipped || stats.skipped) + ' | Total: ' + (data.total || stats.total);
+    });
+
+    socket.on('campaign:history', (history) => {
+      renderHistory(history);
     });
 
     function updateConnectionStatus(status) {
@@ -223,84 +261,77 @@
       const text = document.getElementById('statusText');
       const badge = document.getElementById('statusBadge');
 
-      dot.className = 'status-dot ' + status;
-      badge.className = 'badge badge-' + status;
+      dot.className = 'status-dot ' + (status === 'connected' ? 'connected' : status === 'qr' ? 'qr' : 'disconnected');
+      badge.className = 'badge badge-' + (status === 'connected' ? 'connected' : status === 'qr' ? 'qr' : 'disconnected');
 
       switch (status) {
         case 'connected':
           text.textContent = 'Connected';
           badge.textContent = 'Connected';
+          document.getElementById('reconnectInfo').style.display = 'none';
           break;
         case 'qr':
           text.textContent = 'Waiting QR Scan';
           badge.textContent = 'Scan QR Code';
           break;
-        case 'disconnected':
+        default:
           text.textContent = 'Disconnected';
           badge.textContent = 'Disconnected';
-          break;
-        default:
-          text.textContent = status;
-          badge.textContent = status;
       }
     }
 
     function showQR(qrDataUrl) {
-      const img = document.getElementById('qrImage');
-      const placeholder = document.getElementById('qrPlaceholder');
-      img.src = qrDataUrl;
-      img.style.display = 'block';
-      placeholder.style.display = 'none';
+      document.getElementById('qrImage').src = qrDataUrl;
+      document.getElementById('qrImage').style.display = 'block';
+      document.getElementById('qrPlaceholder').style.display = 'none';
     }
 
     function initWhatsApp() {
+      addLog('info', 'Initializing WhatsApp...');
       fetch('/api/whatsapp/init', { method: 'POST' })
         .then(r => r.json())
-        .then(d => {
-          if (d.success) addLog('info', 'WhatsApp initializing...');
-          else addLog('error', d.error || 'Init failed');
-        })
+        .then(d => { if (!d.success) addLog('error', d.error || 'Init failed'); })
         .catch(e => addLog('error', 'Init error: ' + e.message));
     }
 
     function uploadFile(input) {
       const file = input.files[0];
       if (!file) return;
-
       const formData = new FormData();
       formData.append('file', file);
-
       addLog('info', 'Uploading ' + file.name + '...');
-
       fetch('/api/upload-excel', { method: 'POST', body: formData })
         .then(r => r.json())
         .then(d => {
           if (d.success) {
             document.getElementById('fileInfo').style.display = 'flex';
             document.getElementById('fileCount').textContent = d.contacts + ' contacts loaded';
-            addLog('success', 'Loaded ' + d.contacts + ' contacts from file');
-            if (d.sample && d.sample.length) {
-              d.sample.forEach(s => addLog('info', 'Sample: ' + s.phone));
-            }
+            document.getElementById('startBtn').disabled = false;
+            addLog('success', 'Loaded ' + d.contacts + ' contacts');
           } else {
             addLog('error', d.error || 'Upload failed');
+            document.getElementById('fileInput').value = '';
           }
         })
-        .catch(e => addLog('error', 'Upload error: ' + e.message));
+        .catch(e => { addLog('error', 'Upload error: ' + e.message); document.getElementById('fileInput').value = ''; });
+    }
+
+    function removeFile() {
+      document.getElementById('fileInput').value = '';
+      document.getElementById('fileInfo').style.display = 'none';
+      document.getElementById('startBtn').disabled = true;
+      fetch('/api/reset', { method: 'POST' }).catch(() => {});
     }
 
     function startCampaign() {
       const message = document.getElementById('messageInput').value;
-      if (!message.trim()) {
-        addLog('error', 'Please write a message first');
-        return;
-      }
+      if (!message.trim()) { addLog('error', 'Write a message first'); return; }
 
       const safeMode = document.getElementById('safeModeToggle').checked;
-
       document.getElementById('startBtn').disabled = true;
       document.getElementById('pauseBtn').disabled = false;
       document.getElementById('stopBtn').disabled = false;
+      document.getElementById('reportSection').style.display = 'none';
 
       addLog('info', 'Starting campaign...');
 
@@ -316,6 +347,8 @@
             document.getElementById('startBtn').disabled = false;
             document.getElementById('pauseBtn').disabled = true;
             document.getElementById('stopBtn').disabled = true;
+          } else {
+            addLog('success', 'Campaign ' + (d.campaignId || '') + ' started');
           }
         })
         .catch(e => {
@@ -326,28 +359,28 @@
         });
     }
 
-    function pauseCampaign() {
-      fetch('/api/send/pause', { method: 'POST' })
-        .then(r => r.json())
-        .then(d => {
-          if (d.success) {
-            addLog('info', 'Campaign paused');
-            document.getElementById('pauseBtn').textContent = '\u25B6 Resume';
-            document.getElementById('pauseBtn').onclick = resumeCampaign;
-          }
-        });
-    }
-
-    function resumeCampaign() {
-      fetch('/api/send/resume', { method: 'POST' })
-        .then(r => r.json())
-        .then(d => {
-          if (d.success) {
-            addLog('info', 'Campaign resumed');
-            document.getElementById('pauseBtn').textContent = '\u275A\u275A Pause';
-            document.getElementById('pauseBtn').onclick = pauseCampaign;
-          }
-        });
+    function togglePause() {
+      if (isPaused) {
+        fetch('/api/send/resume', { method: 'POST' })
+          .then(r => r.json())
+          .then(d => {
+            if (d.success) {
+              isPaused = false;
+              document.getElementById('pauseBtn').innerHTML = '&#10074;&#10074; Pause';
+              addLog('info', 'Campaign resumed');
+            }
+          });
+      } else {
+        fetch('/api/send/pause', { method: 'POST' })
+          .then(r => r.json())
+          .then(d => {
+            if (d.success) {
+              isPaused = true;
+              document.getElementById('pauseBtn').innerHTML = '&#9654; Resume';
+              addLog('info', 'Campaign paused');
+            }
+          });
+      }
     }
 
     function stopCampaign() {
@@ -359,8 +392,29 @@
             document.getElementById('startBtn').disabled = false;
             document.getElementById('pauseBtn').disabled = true;
             document.getElementById('stopBtn').disabled = true;
-            document.getElementById('pauseBtn').textContent = '\u275A\u275A Pause';
-            document.getElementById('pauseBtn').onclick = pauseCampaign;
+            document.getElementById('pauseBtn').innerHTML = '&#10074;&#10074; Pause';
+            isPaused = false;
+          }
+        });
+    }
+
+    function resetCampaign() {
+      fetch('/api/reset', { method: 'POST' })
+        .then(r => r.json())
+        .then(d => {
+          if (d.success) {
+            addLog('info', 'Campaign reset');
+            document.getElementById('startBtn').disabled = true;
+            document.getElementById('pauseBtn').disabled = true;
+            document.getElementById('stopBtn').disabled = true;
+            document.getElementById('newCampaignBtn').style.display = 'none';
+            document.getElementById('reportSection').style.display = 'none';
+            document.getElementById('fileInfo').style.display = 'none';
+            document.getElementById('fileInput').value = '';
+            ['statTotal','statSent','statFailed','statSkipped','statRemaining'].forEach(id => document.getElementById(id).textContent = '0');
+            document.getElementById('progressFill').style.width = '0%';
+            document.getElementById('progressText').textContent = '0%';
+            document.getElementById('messageInput').value = '';
           }
         });
     }
@@ -376,10 +430,8 @@
 
       const entry = document.createElement('div');
       entry.className = 'log-entry log-' + type;
-
       const time = new Date().toLocaleTimeString();
       entry.innerHTML = '<span class="log-time">[' + time + ']</span> <span class="log-msg">' + escapeHtml(message) + '</span>';
-
       container.appendChild(entry);
       container.scrollTop = container.scrollHeight;
 
@@ -393,15 +445,70 @@
       document.getElementById('logCount').textContent = '0';
     }
 
-    function escapeHtml(text) {
+    function escapeHtml(t) {
       const d = document.createElement('div');
-      d.textContent = text;
+      d.textContent = t;
       return d.innerHTML;
+    }
+
+    function renderHistory(history) {
+      const container = document.getElementById('historyContainer');
+      if (!history || history.length === 0) {
+        container.innerHTML = '<div class="log-empty">No campaigns yet.</div>';
+        return;
+      }
+      let html = '<table class="history-table"><thead><tr><th>ID</th><th>Status</th><th>Sent</th><th>Failed</th><th>Skipped</th><th>Total</th><th>Report</th></tr></thead><tbody>';
+      history.forEach(h => {
+        html += '<tr><td class="history-id">' + escapeHtml(h.id) + '</td>' +
+          '<td><span class="badge badge-' + (h.status === 'completed' ? 'connected' : h.status === 'stopped' ? 'disconnected' : 'qr') + '">' + escapeHtml(h.status) + '</span></td>' +
+          '<td>' + (h.stats?.sent || 0) + '</td>' +
+          '<td>' + (h.stats?.failed || 0) + '</td>' +
+          '<td>' + (h.stats?.skipped || 0) + '</td>' +
+          '<td>' + (h.stats?.total || 0) + '</td>' +
+          '<td>' + (h.reportFile ? '<a href="/api/report/download" class="btn btn-xs btn-outline">Download</a>' : '-') + '</td></tr>';
+      });
+      html += '</tbody></table>';
+      container.innerHTML = html;
     }
 
     document.getElementById('messageInput').addEventListener('input', function() {
       document.getElementById('charCount').textContent = this.value.length;
     });
+
+    document.querySelectorAll('.nav-item').forEach(item => {
+      item.addEventListener('click', function(e) {
+        e.preventDefault();
+        document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+        this.classList.add('active');
+        const section = this.dataset.section;
+        document.getElementById('dashboardSection').style.display = section === 'dashboard' ? 'block' : 'none';
+        document.getElementById('historySection').style.display = section === 'history' ? 'block' : 'none';
+        if (section === 'history') {
+          fetch('/api/history').then(r => r.json()).then(d => { if (d.success) renderHistory(d.history); });
+        }
+      });
+    });
+
+    fetch('/api/status').then(r => r.json()).then(d => {
+      if (d.success) {
+        if (d.whatsapp) updateConnectionStatus(d.whatsapp.status);
+        if (d.campaign?.stats) {
+          document.getElementById('statTotal').textContent = d.campaign.stats.total || 0;
+          document.getElementById('statSent').textContent = d.campaign.stats.sent || 0;
+          document.getElementById('statFailed').textContent = d.campaign.stats.failed || 0;
+          document.getElementById('statSkipped').textContent = d.campaign.stats.skipped || 0;
+        }
+        if (d.campaign?.hasCampaign && d.campaign?.queue?.isRunning) {
+          document.getElementById('startBtn').disabled = true;
+          document.getElementById('pauseBtn').disabled = false;
+          document.getElementById('stopBtn').disabled = false;
+        }
+        if (d.campaign?.reportFile) {
+          document.getElementById('reportSection').style.display = 'flex';
+        }
+        if (d.history) renderHistory(d.history);
+      }
+    }).catch(() => {});
   </script>
 </body>
 </html>
