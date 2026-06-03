@@ -296,14 +296,15 @@
       const password = document.getElementById('newUserPassword').value;
       const role = document.getElementById('newUserRole').value;
       if (!name || !email) { toast('Name and email required', 'error'); return; }
+      if (!password || password.length < 8) { toast('Password must be 8+ chars with upper, lower, number & special', 'error'); return; }
       const d = await apiFetch(API+'/users', { method: 'POST', body: { name, email, password, role } });
       if (d) { toast('User created'); closeModal('createUserModal'); loadUsers(); }
     }
 
-    function showResetPw(id, email) { resetPwUserId = id; document.getElementById('resetPwUserEmail').textContent = email; document.getElementById('resetPwModal').style.display = 'flex'; }
+    function showResetPw(id, email) { resetPwUserId = id; document.getElementById('resetPwUserEmail').textContent = decodeURIComponent(email); document.getElementById('resetPwModal').style.display = 'flex'; }
     async function confirmResetPw() {
       const pw = document.getElementById('resetPwValue').value;
-      if (!pw || pw.length < 6) { toast('Password must be 6+ chars', 'error'); return; }
+      if (!pw || pw.length < 8) { toast('Password must be 8+ chars with upper, lower, number & special', 'error'); return; }
       const d = await apiFetch(API+'/users/'+resetPwUserId+'/reset-password', { method: 'POST', body: { newPassword: pw } });
       if (d) { toast('Password reset'); closeModal('resetPwModal'); }
     }
@@ -314,7 +315,7 @@
     }
 
     async function deleteUser(id, email) {
-      if (!confirm('Delete user '+email+'? This cannot be undone.')) return;
+      if (!confirm('Delete user '+decodeURIComponent(email)+'? This cannot be undone.')) return;
       const d = await apiFetch(API+'/users/'+id, { method: 'DELETE' });
       if (d) { toast('User deleted'); loadUsers(); }
     }
@@ -460,8 +461,8 @@
     let editUserId = null;
     function showEditUser(id, name, email, role) {
       editUserId = id;
-      document.getElementById('editUserName').value = name;
-      document.getElementById('editUserEmail').value = email;
+      document.getElementById('editUserName').value = decodeURIComponent(name);
+      document.getElementById('editUserEmail').value = decodeURIComponent(email);
       document.getElementById('editUserRole').value = role;
       document.getElementById('editUserModal').style.display = 'flex';
     }
@@ -555,7 +556,7 @@
     }
 
     function esc(t) { const d = document.createElement('div'); d.textContent = t; return d.innerHTML; }
-    function jesc(t) { if (t == null) return ''; return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,"\\x27").replace(/\n/g,"\\n"); }
+    function jesc(t) { if (t == null) return ''; return encodeURIComponent(String(t)); }
 
     loadStats();
     loadReportUsers();

@@ -163,7 +163,7 @@ server.listen(PORT, () => {
 
 function cleanup() {
   console.log('\nShutting down...');
-  WhatsAppService.disconnectAll().catch(() => {});
+  WhatsAppService.disconnectAll().catch((e) => { console.error(`Cleanup disconnect error: ${e.message}`); });
   server.close(() => { process.exit(0); });
   setTimeout(() => process.exit(1), 10000);
 }

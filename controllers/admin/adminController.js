@@ -9,6 +9,17 @@ const ReportService = require('../../services/admin/reportService');
 const EmailService = require('../../services/admin/emailService');
 
 const SALT_ROUNDS = 12;
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function _validatePassword(password) {
+  const errors = [];
+  if (password.length < 8) errors.push('Password must be at least 8 characters');
+  if (!/[a-z]/.test(password)) errors.push('Password must contain a lowercase letter');
+  if (!/[A-Z]/.test(password)) errors.push('Password must contain an uppercase letter');
+  if (!/\d/.test(password)) errors.push('Password must contain a number');
+  if (!/[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(password)) errors.push('Password must contain a special character');
+  return errors;
+}
 
 function _adminLog(req, action, details = {}) {
   AuditService.log('admin_action', req.user.userId, req.user.email, action, { ...details, ip: req.ip });
@@ -116,6 +127,15 @@ exports.createUser = async (req, res) => {
       return res.status(400).json({ success: false, error: 'Name, email, password required' });
     }
 
+    if (!EMAIL_REGEX.test(email)) {
+      return res.status(400).json({ success: false, error: 'Invalid email format' });
+    }
+
+    const pwErrors = _validatePassword(password);
+    if (pwErrors.length > 0) {
+      return res.status(400).json({ success: false, error: pwErrors[0] });
+    }
+
     const existing = db.findWhere('users', u => u.email === email.toLowerCase());
     if (existing.length > 0) {
       return res.status(400).json({ success: false, error: 'Email already exists' });
@@ -150,7 +170,10 @@ exports.updateUser = async (req, res) => {
 
     const updates = {};
     if (name !== undefined) updates.name = name.trim();
-    if (role !== undefined) updates.role = role;
+    if (role !== undefined) {
+      if (!['user', 'super_admin'].includes(role)) return res.status(400).json({ success: false, error: 'Invalid role' });
+      updates.role = role;
+    }
     if (suspended !== undefined) updates.suspended = suspended;
 
     if (Object.keys(updates).length > 0) {
@@ -171,7 +194,7 @@ exports.deleteUser = (req, res) => {
     if (user.role === 'super_admin') return res.status(403).json({ success: false, error: 'Cannot delete super admin' });
 
     db.deleteById('users', req.params.id);
-    WhatsAppService.disconnect(req.params.id).catch(() => {});
+    WhatsAppService.disconnect(req.params.id).catch((e) => { console.error(`Disconnect error for ${req.params.id}: ${e.message}`); });
 
     ['storage/uploads', 'storage/reports', 'sessions'].forEach(dir => {
       const p = path.join(__dirname, '..', '..', dir, user.id);
@@ -203,8 +226,12 @@ exports.suspendUser = (req, res) => {
 exports.resetPassword = async (req, res) => {
   try {
     const { newPassword } = req.body;
-    if (!newPassword || newPassword.length < 6) {
-      return res.status(400).json({ success: false, error: 'Password must be at least 6 characters' });
+    if (!newPassword) {
+      return res.status(400).json({ success: false, error: 'Password is required' });
+    }
+    const pwErrors = _validatePassword(newPassword);
+    if (pwErrors.length > 0) {
+      return res.status(400).json({ success: false, error: pwErrors[0] });
     }
     const user = db.findById('users', req.params.id);
     if (!user) return res.status(404).json({ success: false, error: 'User not found' });

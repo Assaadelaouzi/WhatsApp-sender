@@ -382,5 +382,121 @@
     },
     "ip": "::1",
     "timestamp": "2026-05-14T16:18:21.537Z"
+  },
+  {
+    "id": "96ca15c3-97d7-4932-bd36-55a064b8b868",
+    "type": "admin_action",
+    "userId": "c02991eb-5a81-461d-93f4-03bc90febea4",
+    "userEmail": "admin@admin.com",
+    "action": "Viewed users list",
+    "details": {
+      "ip": "::1"
+    },
+    "ip": "::1",
+    "timestamp": "2026-06-03T13:57:52.703Z"
+  },
+  {
+    "id": "de759baa-1593-44bf-ab18-73df67d25824",
+    "type": "admin_action",
+    "userId": "c02991eb-5a81-461d-93f4-03bc90febea4",
+    "userEmail": "admin@admin.com",
+    "action": "Created user test@test.com",
+    "details": {
+      "userId": "115bca00-e661-4b4e-b77f-f78db17edd89",
+      "role": "user",
+      "ip": "::1"
+    },
+    "ip": "::1",
+    "timestamp": "2026-06-03T13:58:01.450Z"
+  },
+  {
+    "id": "9f40a4e2-aa50-45f1-8fbc-a774c7ed3ba2",
+    "type": "admin_action",
+    "userId": "c02991eb-5a81-461d-93f4-03bc90febea4",
+    "userEmail": "admin@admin.com",
+    "action": "Viewed users list",
+    "details": {
+      "ip": "::1"
+    },
+    "ip": "::1",
+    "timestamp": "2026-06-03T13:58:33.695Z"
+  },
+  {
+    "id": "1795ed59-250e-403a-a61c-415085828976",
+    "type": "admin_action",
+    "userId": "c02991eb-5a81-461d-93f4-03bc90febea4",
+    "userEmail": "admin@admin.com",
+    "action": "Deleted user test@test.com",
+    "details": {
+      "userId": "115bca00-e661-4b4e-b77f-f78db17edd89",
+      "ip": "::1"
+    },
+    "ip": "::1",
+    "timestamp": "2026-06-03T13:58:33.798Z"
+  },
+  {
+    "id": "6762cc11-ea12-499a-bbbe-3887a9aa893d",
+    "type": "admin_action",
+    "userId": "c02991eb-5a81-461d-93f4-03bc90febea4",
+    "userEmail": "admin@admin.com",
+    "action": "Viewed users list",
+    "details": {
+      "ip": "::1"
+    },
+    "ip": "::1",
+    "timestamp": "2026-06-03T14:30:00.025Z"
+  },
+  {
+    "id": "0bac1612-2bf6-466a-9ba3-dd7f07efd600",
+    "type": "admin_action",
+    "userId": "c02991eb-5a81-461d-93f4-03bc90febea4",
+    "userEmail": "admin@admin.com",
+    "action": "Created user audit@test.com",
+    "details": {
+      "userId": "ddb1b7b2-80a0-4ab4-8e10-e07a7154a6c8",
+      "role": "user",
+      "ip": "::1"
+    },
+    "ip": "::1",
+    "timestamp": "2026-06-03T14:30:00.481Z"
+  },
+  {
+    "id": "147ef22f-4687-4a75-8182-0edc926c5438",
+    "type": "admin_action",
+    "userId": "c02991eb-5a81-461d-93f4-03bc90febea4",
+    "userEmail": "admin@admin.com",
+    "action": "Updated user audit@test.com",
+    "details": {
+      "name": "AuditTest Renamed",
+      "role": "user",
+      "ip": "::1"
+    },
+    "ip": "::1",
+    "timestamp": "2026-06-03T14:30:08.131Z"
+  },
+  {
+    "id": "e1c8483c-3ca2-4efc-8c4c-e59dcb50dc8d",
+    "type": "admin_action",
+    "userId": "c02991eb-5a81-461d-93f4-03bc90febea4",
+    "userEmail": "admin@admin.com",
+    "action": "Viewed users list",
+    "details": {
+      "ip": "::1"
+    },
+    "ip": "::1",
+    "timestamp": "2026-06-03T14:30:17.078Z"
+  },
+  {
+    "id": "8c0d2dec-5c13-4942-a8ff-a0971a5ddb48",
+    "type": "admin_action",
+    "userId": "c02991eb-5a81-461d-93f4-03bc90febea4",
+    "userEmail": "admin@admin.com",
+    "action": "Deleted user audit@test.com",
+    "details": {
+      "userId": "ddb1b7b2-80a0-4ab4-8e10-e07a7154a6c8",
+      "ip": "::1"
+    },
+    "ip": "::1",
+    "timestamp": "2026-06-03T14:30:17.127Z"
   }
 ]
