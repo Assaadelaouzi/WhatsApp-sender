@@ -49,7 +49,7 @@ class CampaignManager {
       safeMode: campaign.safeMode
     });
 
-    qm.setProcessor(async (contact) => {
+    const _send = async (contact) => {
       const client = WhatsAppService.getClient(userId);
       if (!client) throw new Error('WhatsApp client not available');
 
@@ -58,9 +58,31 @@ class CampaignManager {
 
       const personalized = this._personalize(campaign.message, contact);
       const numberId = await this._getNumberIdSafe(client, contact.phone);
-
       if (!numberId) throw new Error('NOT_REGISTERED');
       await client.sendMessage(numberId._serialized, personalized);
+    };
+
+    qm.setProcessor(async (contact) => {
+      try {
+        await _send(contact);
+      } catch (err) {
+        const msg = err.message || '';
+        if (msg.includes('detached') || msg.includes('Frame') || msg === 'WhatsApp disconnected') {
+          logger.warn(`[${userId}] Connection lost, waiting for reconnect...`);
+          for (let i = 0; i < 45; i++) {
+            await new Promise(r => setTimeout(r, 2000));
+            try {
+              await _send(contact);
+              return;
+            } catch (retryErr) {
+              const retryMsg = retryErr.message || '';
+              if (retryMsg === 'NOT_REGISTERED') throw retryErr;
+            }
+          }
+          throw new Error('WhatsApp disconnected');
+        }
+        throw err;
+      }
     });
 
     qm.add(campaign.contacts);
