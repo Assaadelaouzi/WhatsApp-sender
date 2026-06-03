@@ -59,11 +59,37 @@ class WhatsAppManager {
     }
   }
 
+  _cleanupStaleSession(userId) {
+    const sessionDir = path.join(__dirname, '..', 'sessions', userId);
+    if (!fs.existsSync(sessionDir)) return;
+    const lockFiles = ['SingletonLock', 'SingletonSocket', 'SingletonCookie'];
+    for (const file of lockFiles) {
+      const fp = path.join(sessionDir, `session-${userId}`, file);
+      try {
+        if (fs.existsSync(fp)) {
+          fs.unlinkSync(fp);
+          logger.info(`[${userId}] Removed stale lock file: ${file}`);
+        }
+      } catch (e) {
+        logger.warn(`[${userId}] Could not remove ${file}: ${e.message}`);
+      }
+    }
+  }
+
   async initialize(userId) {
     if (this._shuttingDown) return;
     const state = this._getUserState(userId);
     if (state.shuttingDown) return;
-    if (state.isInitialized && state.client) return;
+
+    // Destroy existing client if any
+    if (state.client) {
+      try { await state.client.destroy(); } catch (e) {}
+      state.client = null;
+      state.isInitialized = false;
+    }
+
+    // Clean up stale Chromium lock files from previous crashes
+    this._cleanupStaleSession(userId);
 
     logger.info(`[${userId}] Initializing WhatsApp...`);
 
