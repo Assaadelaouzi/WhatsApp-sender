@@ -50,8 +50,12 @@ exports.register = async (req, res) => {
   try {
     const { name, email, password } = req.body;
 
-    if (!name || !email || !password) {
+    if (typeof name !== 'string' || typeof email !== 'string' || typeof password !== 'string' || !name.trim() || !email || !password) {
       return res.status(400).json({ success: false, message: 'Name, email, and password are required', error: 'Missing required fields' });
+    }
+
+    if (name.trim().length > 100 || email.length > 254 || password.length > 128) {
+      return res.status(400).json({ success: false, message: 'Name, email or password is too long', error: 'Invalid input' });
     }
 
     if (!EMAIL_REGEX.test(email)) {
@@ -103,7 +107,7 @@ exports.login = async (req, res) => {
   try {
     const { email, password, rememberMe } = req.body;
 
-    if (!email || !password) {
+    if (typeof email !== 'string' || typeof password !== 'string' || !email || !password || email.length > 254 || password.length > 128) {
       return res.status(400).json({ success: false, message: 'Email and password are required', error: 'Missing credentials' });
     }
 

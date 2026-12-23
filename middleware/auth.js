@@ -36,7 +36,9 @@ function authenticateToken(req, res, next) {
     if (!user) return _respond(req, res, 401, { success: false, error: 'User not found' });
     if (user.suspended) return _respond(req, res, 403, { success: false, error: 'Account suspended' });
 
-    req.user = decoded;
+    // Role comes from the database, not the token, so a demoted user loses
+    // access immediately instead of when the token expires.
+    req.user = { userId: user.id, email: user.email, role: user.role || 'user' };
     req.userRecord = user;
     next();
   } catch (err) {
@@ -83,7 +85,7 @@ function optionalAuth(req, res, next) {
       const decoded = verifyAccessToken(token);
       const user = db.findById('users', decoded.userId);
       if (user && !user.suspended) {
-        req.user = decoded;
+        req.user = { userId: user.id, email: user.email, role: user.role || 'user' };
         req.userRecord = user;
       }
     } catch {}

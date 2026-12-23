@@ -7,3 +7,10 @@ reports/
 cookies.txt
 server.err
 storage/
+
+# Runtime data: contains password hashes, emails, phone numbers and logs.
+database/*.json
+.wwebjs_auth/
+.wwebjs_cache/
+.env.*
+!.env.example

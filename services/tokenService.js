@@ -20,7 +20,7 @@ function generateAccessToken(user) {
   return jwt.sign(
     { userId: user.id, email: user.email, role: user.role || 'user' },
     ACCESS_SECRET,
-    { expiresIn: ACCESS_EXPIRES }
+    { expiresIn: ACCESS_EXPIRES, algorithm: 'HS256' }
   );
 }
 
@@ -28,18 +28,18 @@ function generateRefreshToken(user) {
   const token = jwt.sign(
     { userId: user.id, tokenVersion: user.tokenVersion || 0 },
     REFRESH_SECRET,
-    { expiresIn: REFRESH_EXPIRES }
+    { expiresIn: REFRESH_EXPIRES, algorithm: 'HS256' }
   );
   db.update('users', user.id, { refreshToken: token });
   return token;
 }
 
 function verifyAccessToken(token) {
-  return jwt.verify(token, ACCESS_SECRET);
+  return jwt.verify(token, ACCESS_SECRET, { algorithms: ['HS256'] });
 }
 
 function verifyRefreshToken(token) {
-  const decoded = jwt.verify(token, REFRESH_SECRET);
+  const decoded = jwt.verify(token, REFRESH_SECRET, { algorithms: ['HS256'] });
   const user = db.findById('users', decoded.userId);
   if (!user || user.refreshToken !== token) {
     throw new Error('Refresh token not valid or has been rotated');

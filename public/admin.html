@@ -356,7 +356,7 @@
           <td class="mono">${new Date(l.timestamp).toLocaleString()}</td>
           <td><span class="badge badge-${l.type==='admin_action'?'connected':'qr'}">${esc(l.type)}</span></td>
           <td>${esc(l.userEmail||l.userId||'system')}</td>
-          <td>${esc(l.action)} ${l.details?.ip ? '('+l.details.ip+')' : ''}</td>
+          <td>${esc(l.action)} ${l.details?.ip ? '('+esc(l.details.ip)+')' : ''}</td>
         </tr>
       `).join('');
     }

@@ -123,7 +123,7 @@ exports.getUser = (req, res) => {
 exports.createUser = async (req, res) => {
   try {
     const { name, email, password, role } = req.body;
-    if (!name || !email || !password) {
+    if (typeof name !== 'string' || typeof email !== 'string' || typeof password !== 'string' || !name.trim() || !email || !password) {
       return res.status(400).json({ success: false, error: 'Name, email, password required' });
     }
 
@@ -136,7 +136,7 @@ exports.createUser = async (req, res) => {
       return res.status(400).json({ success: false, error: pwErrors[0] });
     }
 
-    const existing = db.findWhere('users', u => u.email === email.toLowerCase());
+    const existing = db.findWhere('users', u => u.email === email.toLowerCase().trim());
     if (existing.length > 0) {
       return res.status(400).json({ success: false, error: 'Email already exists' });
     }
@@ -169,12 +169,22 @@ exports.updateUser = async (req, res) => {
     if (!user) return res.status(404).json({ success: false, error: 'User not found' });
 
     const updates = {};
-    if (name !== undefined) updates.name = name.trim();
-    if (role !== undefined) {
+    if (name !== undefined) {
+      if (typeof name !== 'string' || !name.trim() || name.trim().length > 100) {
+        return res.status(400).json({ success: false, error: 'Invalid name' });
+      }
+      updates.name = name.trim();
+    }
+    if (role !== undefined && role !== user.role) {
       if (!['user', 'super_admin'].includes(role)) return res.status(400).json({ success: false, error: 'Invalid role' });
+      if (user.id === req.user.userId) return res.status(403).json({ success: false, error: 'You cannot change your own role' });
       updates.role = role;
     }
-    if (suspended !== undefined) updates.suspended = suspended;
+    if (suspended !== undefined) {
+      if (typeof suspended !== 'boolean') return res.status(400).json({ success: false, error: 'Invalid suspended value' });
+      if (suspended && user.role === 'super_admin') return res.status(403).json({ success: false, error: 'Cannot suspend super admin' });
+      updates.suspended = suspended;
+    }
 
     if (Object.keys(updates).length > 0) {
       db.update('users', req.params.id, updates);
@@ -226,7 +236,7 @@ exports.suspendUser = (req, res) => {
 exports.resetPassword = async (req, res) => {
   try {
     const { newPassword } = req.body;
-    if (!newPassword) {
+    if (typeof newPassword !== 'string' || !newPassword) {
       return res.status(400).json({ success: false, error: 'Password is required' });
     }
     const pwErrors = _validatePassword(newPassword);
@@ -237,7 +247,8 @@ exports.resetPassword = async (req, res) => {
     if (!user) return res.status(404).json({ success: false, error: 'User not found' });
 
     const hashed = await bcrypt.hash(newPassword, SALT_ROUNDS);
-    db.update('users', req.params.id, { password: hashed });
+    // Also sign the user out everywhere: old refresh tokens stop working.
+    db.update('users', req.params.id, { password: hashed, refreshToken: null, tokenVersion: (user.tokenVersion || 0) + 1 });
     _adminLog(req, `Reset password for ${user.email}`);
     res.json({ success: true, message: 'Password reset' });
   } catch (err) {

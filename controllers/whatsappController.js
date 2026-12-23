@@ -19,7 +19,7 @@ exports.initialize = async (req, res) => {
   try {
     const userId = req.user.userId;
     WhatsAppService.initialize(userId).catch(err => {
-      logger.error(`[${userId}] Init error: ${err.message}`);
+      logger.forUser(userId).error(`[${userId}] Init error: ${err.message}`);
     });
     res.json({ success: true, message: 'WhatsApp initializing...' });
   } catch (err) {

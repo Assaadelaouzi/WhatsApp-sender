@@ -27,8 +27,8 @@ exports.uploadExcel = (req, res) => {
       });
     }
 
-    MessageService.loadContacts(contacts);
-    logger.info(`[${userId}] Loaded ${contacts.length} contacts`);
+    MessageService.loadContacts(userId, contacts);
+    logger.forUser(userId).info(`[${userId}] Loaded ${contacts.length} contacts`);
 
     db.insert('uploads', {
       id: uuidv4(), userId, fileName: req.file.originalname,
@@ -50,11 +50,11 @@ exports.startSending = async (req, res) => {
     const userId = req.user.userId;
     const { message, safeMode } = req.body;
 
-    if (!message || !message.trim()) {
+    if (typeof message !== 'string' || !message.trim()) {
       return res.status(400).json({ success: false, error: 'Message is required' });
     }
 
-    const contacts = MessageService.getContacts();
+    const contacts = MessageService.getContacts(userId);
     if (!contacts || contacts.length === 0) {
       return res.status(400).json({ success: false, error: 'No contacts loaded. Upload an Excel file first.' });
     }
@@ -69,7 +69,7 @@ exports.startSending = async (req, res) => {
     const safe = safeMode !== false;
     CampaignManager.createCampaign(userId, contacts, message, { safeMode: safe });
     CampaignManager.start(userId).catch(err => {
-      logger.error(`[${userId}] Campaign error: ${err.message}`);
+      logger.forUser(userId).error(`[${userId}] Campaign error: ${err.message}`);
     });
 
     res.json({ success: true, message: 'Campaign started', campaignId: CampaignManager.getStatus(userId)?.campaignId });
@@ -149,8 +149,7 @@ exports.getHistory = (req, res) => {
 
 exports.resetCampaign = (req, res) => {
   try {
-    CampaignManager.reset(req.user.userId);
-    MessageService.reset();
+    MessageService.reset(req.user.userId);
     res.json({ success: true, message: 'Campaign reset' });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });

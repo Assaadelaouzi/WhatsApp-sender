@@ -68,10 +68,10 @@ class WhatsAppManager {
       try {
         if (fs.existsSync(fp)) {
           fs.unlinkSync(fp);
-          logger.info(`[${userId}] Removed stale lock file: ${file}`);
+          logger.forUser(userId).info(`[${userId}] Removed stale lock file: ${file}`);
         }
       } catch (e) {
-        logger.warn(`[${userId}] Could not remove ${file}: ${e.message}`);
+        logger.forUser(userId).warn(`[${userId}] Could not remove ${file}: ${e.message}`);
       }
     }
   }
@@ -91,7 +91,7 @@ class WhatsAppManager {
     // Clean up stale Chromium lock files from previous crashes
     this._cleanupStaleSession(userId);
 
-    logger.info(`[${userId}] Initializing WhatsApp...`);
+    logger.forUser(userId).info(`[${userId}] Initializing WhatsApp...`);
 
     state.client = new Client({
       authStrategy: new LocalAuth({
@@ -109,10 +109,10 @@ class WhatsAppManager {
       await state.client.initialize();
       state.isInitialized = true;
       state.reconnectAttempts = 0;
-      logger.info(`[${userId}] WhatsApp initialized`);
+      logger.forUser(userId).info(`[${userId}] WhatsApp initialized`);
       this._startWatchdog(userId, state);
     } catch (err) {
-      logger.error(`[${userId}] Init failed: ${err.message || err}`);
+      logger.forUser(userId).error(`[${userId}] Init failed: ${err.message || err}`);
       state.status = 'disconnected';
       state.isInitialized = false;
       state.client = null;
@@ -131,7 +131,7 @@ class WhatsAppManager {
         this._emit(userId, 'whatsapp:qr', { qr: qrImage, raw: qr });
         this._emit(userId, 'whatsapp:status', { status: 'qr', userId });
       } catch (err) {
-        logger.error(`[${userId}] QR error: ${err.message}`);
+        logger.forUser(userId).error(`[${userId}] QR error: ${err.message}`);
       }
     });
 
@@ -139,24 +139,24 @@ class WhatsAppManager {
       state.status = 'connected';
       state.qrCode = null;
       state.reconnectAttempts = 0;
-      logger.success(`[${userId}] WhatsApp connected`);
+      logger.forUser(userId).success(`[${userId}] WhatsApp connected`);
       this._emit(userId, 'whatsapp:status', { status: 'connected', userId });
     });
 
     c.on('authenticated', () => {
-      logger.info(`[${userId}] Authenticated`);
+      logger.forUser(userId).info(`[${userId}] Authenticated`);
     });
 
     c.on('auth_failure', (msg) => {
       state.status = 'disconnected';
-      logger.error(`[${userId}] Auth failure: ${msg}`);
+      logger.forUser(userId).error(`[${userId}] Auth failure: ${msg}`);
       this._emit(userId, 'whatsapp:status', { status: 'disconnected', reason: 'auth_failure', userId });
       this._scheduleReconnect(userId, state);
     });
 
     c.on('disconnected', (reason) => {
       state.status = 'disconnected';
-      logger.warn(`[${userId}] Disconnected: ${reason || 'unknown'}`);
+      logger.forUser(userId).warn(`[${userId}] Disconnected: ${reason || 'unknown'}`);
       this._emit(userId, 'whatsapp:status', { status: 'disconnected', reason, userId });
       if (!this._shuttingDown && !state.shuttingDown) {
         this._scheduleReconnect(userId, state);
@@ -167,21 +167,21 @@ class WhatsAppManager {
   _scheduleReconnect(userId, state) {
     if (this._shuttingDown || state.shuttingDown) return;
     if (state.reconnectAttempts >= MAX_RECONNECT_ATTEMPTS) {
-      logger.error(`[${userId}] Max reconnects reached`);
+      logger.forUser(userId).error(`[${userId}] Max reconnects reached`);
       return;
     }
 
     state.reconnectAttempts++;
     const delay = Math.min(RECONNECT_DELAY_BASE * Math.pow(2, state.reconnectAttempts - 1), 60000);
 
-    logger.info(`[${userId}] Reconnecting in ${Math.round(delay / 1000)}s (${state.reconnectAttempts}/${MAX_RECONNECT_ATTEMPTS})`);
+    logger.forUser(userId).info(`[${userId}] Reconnecting in ${Math.round(delay / 1000)}s (${state.reconnectAttempts}/${MAX_RECONNECT_ATTEMPTS})`);
 
     setTimeout(() => {
       if (!this._shuttingDown && !state.shuttingDown) {
         state.isInitialized = false;
         state.client = null;
         this.initialize(userId).catch(err => {
-          logger.error(`[${userId}] Reconnect failed: ${err.message}`);
+          logger.forUser(userId).error(`[${userId}] Reconnect failed: ${err.message}`);
         });
       }
     }, delay);
@@ -200,14 +200,14 @@ class WhatsAppManager {
         );
         const s = await Promise.race([state.client.getState(), timeout]);
         if (s === 'DISCONNECTED' || s === 'UNPAIRED') {
-          logger.warn(`[${userId}] Watchdog: disconnected`);
+          logger.forUser(userId).warn(`[${userId}] Watchdog: disconnected`);
           state.status = 'disconnected';
           this._emit(userId, 'whatsapp:status', { status: 'disconnected', reason: 'watchdog', userId });
           this._scheduleReconnect(userId, state);
         }
       } catch (err) {
         if (this._shuttingDown || state.shuttingDown) return;
-        logger.warn(`[${userId}] Watchdog: ${err.message}`);
+        logger.forUser(userId).warn(`[${userId}] Watchdog: ${err.message}`);
         if (state.status === 'connected') {
           try { await state.client.destroy(); } catch (e) {}
           state.status = 'disconnected';
@@ -277,7 +277,7 @@ class WhatsAppManager {
 
     state.status = 'disconnected';
     state.isInitialized = false;
-    logger.info(`[${userId}] WhatsApp disconnected`);
+    logger.forUser(userId).info(`[${userId}] WhatsApp disconnected`);
   }
 
   async disconnectAll() {

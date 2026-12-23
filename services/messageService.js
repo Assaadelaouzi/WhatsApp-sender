@@ -2,15 +2,18 @@ const CampaignManager = require('./campaignManager');
 
 class MessageService {
   constructor() {
-    this._contacts = null;
+    // Contacts are kept per user so one user can never send to (or see)
+    // another user's uploaded contact list.
+    this._contacts = new Map();
   }
 
-  loadContacts(contacts) {
-    this._contacts = contacts;
+  loadContacts(userId, contacts) {
+    if (!userId) throw new Error('userId required');
+    this._contacts.set(userId, contacts);
   }
 
-  getContacts() {
-    return this._contacts;
+  getContacts(userId) {
+    return this._contacts.get(userId) || null;
   }
 
   async startCampaign(userId, contacts, message, safeMode = true) {
@@ -49,6 +52,7 @@ class MessageService {
 
   reset(userId) {
     CampaignManager.reset(userId);
+    this._contacts.delete(userId);
   }
 }
 

@@ -2,6 +2,7 @@ const logger = require('./logger');
 
 class QueueManager {
   constructor(options = {}) {
+    this.log = logger.forUser(options.userId);
     this.queue = [];
     this.isRunning = false;
     this.isPaused = false;
@@ -69,7 +70,7 @@ class QueueManager {
     this.isPaused = false;
     this._stopped = false;
 
-    logger.info(`Queue started: ${this.queue.length} items, concurrency=${this.concurrency}, safeMode=${this.safeMode}`);
+    this.log.info(`Queue started: ${this.queue.length} items, concurrency=${this.concurrency}, safeMode=${this.safeMode}`);
 
     await this._processLoop();
   }
@@ -83,7 +84,7 @@ class QueueManager {
 
       if (this.queue.length === 0 && this.activeCount === 0) {
         this.isRunning = false;
-        logger.info('Queue completed');
+        this.log.info('Queue completed');
         return;
       }
 
@@ -100,7 +101,7 @@ class QueueManager {
 
       if (this.concurrency === 1 && this.activeCount > 0) {
         const delay = this._randomDelay();
-        logger.delay(Math.round(delay / 1000));
+        this.log.delay(Math.round(delay / 1000));
         await this._sleep(delay);
       }
 
@@ -134,7 +135,7 @@ class QueueManager {
           elapsed
         });
 
-        logger.success(`Sent to ${item.data.phone}${item.data.name ? ' (' + item.data.name + ')' : ''} (${elapsed}ms)`);
+        this.log.success(`Sent to ${item.data.phone}${item.data.name ? ' (' + item.data.name + ')' : ''} (${elapsed}ms)`);
         success = true;
         break;
 
@@ -150,22 +151,22 @@ class QueueManager {
             error: 'Number not registered on WhatsApp',
             timestamp: new Date().toISOString()
           });
-          logger.warn(`Not registered: ${item.data.phone}`);
+          this.log.warn(`Not registered: ${item.data.phone}`);
           success = true;
           break;
         }
 
         if (errMsg === 'TIMEOUT') {
-          logger.warn(`Timeout on ${item.data.phone} (attempt ${attempt + 1}/${this.maxRetries + 1})`);
+          this.log.warn(`Timeout on ${item.data.phone} (attempt ${attempt + 1}/${this.maxRetries + 1})`);
         } else {
-          logger.warn(`Error on ${item.data.phone}: ${errMsg} (attempt ${attempt + 1}/${this.maxRetries + 1})`);
+          this.log.warn(`Error on ${item.data.phone}: ${errMsg} (attempt ${attempt + 1}/${this.maxRetries + 1})`);
         }
 
         item.errors.push(errMsg);
 
         if (attempt < this.maxRetries && !this._stopped && !this.isPaused) {
           const backoff = this._exponentialBackoff(attempt);
-          logger.warn(`Retrying ${item.data.phone} in ${backoff}ms...`);
+          this.log.warn(`Retrying ${item.data.phone} in ${backoff}ms...`);
           await this._sleep(backoff);
         }
       }
@@ -181,11 +182,11 @@ class QueueManager {
         error: lastError,
         timestamp: new Date().toISOString()
       });
-      logger.error(`Failed to send to ${item.data.phone} after ${this.maxRetries + 1} attempts: ${lastError}`);
+      this.log.error(`Failed to send to ${item.data.phone} after ${this.maxRetries + 1} attempts: ${lastError}`);
     }
 
     this._emitStats();
-    logger.progress(this.completed + this.failed + this.skipped, this.total);
+    this.log.progress(this.completed + this.failed + this.skipped, this.total);
   }
 
   async _executeWithTimeout(item, timeoutMs = 60000) {
@@ -196,7 +197,7 @@ class QueueManager {
   }
 
   _emitStats() {
-    logger.stats({
+    this.log.stats({
       total: this.total,
       sent: this.completed,
       failed: this.failed,
@@ -210,14 +211,14 @@ class QueueManager {
   pause() {
     if (!this.isRunning) return;
     this.isPaused = true;
-    logger.info('Queue paused');
+    this.log.info('Queue paused');
     this._emitStats();
   }
 
   resume() {
     if (!this.isPaused) return;
     this.isPaused = false;
-    logger.info('Queue resumed');
+    this.log.info('Queue resumed');
     this._emitStats();
     if (this.isRunning) {
       this._processLoop();
@@ -228,7 +229,7 @@ class QueueManager {
     this.isRunning = false;
     this.isPaused = false;
     this._stopped = true;
-    logger.info('Queue stopped');
+    this.log.info('Queue stopped');
     this._emitStats();
   }
 

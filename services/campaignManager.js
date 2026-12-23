@@ -42,6 +42,7 @@ class CampaignManager {
 
   _initQueue(userId, campaign, options) {
     const qm = new QueueManager({
+      userId,
       concurrency: 1,
       delayMin: options.delayMin || 15000,
       delayMax: options.delayMax || 45000,
@@ -68,7 +69,7 @@ class CampaignManager {
       } catch (err) {
         const msg = err.message || '';
         if (msg.includes('detached') || msg.includes('Frame') || msg === 'WhatsApp disconnected') {
-          logger.warn(`[${userId}] Connection lost, waiting for reconnect...`);
+          logger.forUser(userId).warn(`[${userId}] Connection lost, waiting for reconnect...`);
           for (let i = 0; i < 45; i++) {
             await new Promise(r => setTimeout(r, 2000));
             try {
@@ -117,10 +118,10 @@ class CampaignManager {
 
     uc.current.status = 'running';
     uc.current.startedAt = Date.now();
-    logger.info(`[${userId}] Campaign ${uc.current.id} started (${uc.current.contacts.length} contacts)`);
+    logger.forUser(userId).info(`[${userId}] Campaign ${uc.current.id} started (${uc.current.contacts.length} contacts)`);
 
     uc.queueManager.start().catch(err => {
-      logger.error(`[${userId}] Campaign error: ${err.message}`);
+      logger.forUser(userId).error(`[${userId}] Campaign error: ${err.message}`);
       uc.current.status = 'failed';
     });
 
@@ -166,8 +167,8 @@ class CampaignManager {
     this._saveReport(userId);
     this._saveCampaignRecord(userId);
 
-    logger.complete({ ...uc.current.stats, campaignId: uc.current.id, userId });
-    logger.info(`[${userId}] Campaign ${uc.current.id} completed`);
+    logger.forUser(userId).complete({ ...uc.current.stats, campaignId: uc.current.id, userId });
+    logger.forUser(userId).info(`[${userId}] Campaign ${uc.current.id} completed`);
   }
 
   _saveReport(userId) {
@@ -183,7 +184,7 @@ class CampaignManager {
       uc.current.reportFile = fileName;
       uc.current.reportPath = filePath;
     } catch (err) {
-      logger.error(`[${userId}] Report save failed: ${err.message}`);
+      logger.forUser(userId).error(`[${userId}] Report save failed: ${err.message}`);
     }
   }
 
@@ -208,7 +209,7 @@ class CampaignManager {
     try {
       db.insert('campaigns', record);
     } catch (err) {
-      logger.error(`[${userId}] DB save failed: ${err.message}`);
+      logger.forUser(userId).error(`[${userId}] DB save failed: ${err.message}`);
     }
   }
 
